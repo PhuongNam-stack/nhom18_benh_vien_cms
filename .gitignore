@@ -1,0 +1,8 @@
+data/
+.venv/
+venv/
+__pycache__/
+*.pyc
+ket_qua/
+.DS_Store
+.pytest_cache/
