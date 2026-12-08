@@ -419,4 +419,55 @@ class BoHopNhatDuLieu:
         df_hop = df_hop.drop(columns=["_merge"])
         self._so_dong_gan_nhat = len(df_hop)
         return df_hop 
+
+    def __len__(self) -> int:
+        """Tra ve so dong cua DataFrame sau lan hop nhat gan nhat.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen la so ban ghi sau khi hop nhat (0 neu chua hop nhat).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        return self._so_dong_gan_nhat
+
+    def __bool__(self) -> bool:
+        """Dam bao doi tuong BoHopNhatDuLieu luon co gia tri logic True.
+
+        Tranh bay ngam cua Bai 10: khi __len__() tra ve 0 truoc luc goi hop_nhat(),
+        neu khong co __bool__() thi bool(bo_hop_nhat) se bi danh gia la False.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Luon tra ve True cho doi tuong BoHopNhatDuLieu hop le.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+
+        return True
+
+    def __repr__(self) -> str:
+        """Bieu dien chuoi chinh thuc cua doi tuong BoHopNhatDuLieu.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta hai bo nap va khoa ghep.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        ten_lop = type(self).__name__
+        return (
+            f"{ten_lop}(bo_nap_chi_so={self._bo_nap_chi_so!r}, "
+            f"bo_nap_benh_vien={self._bo_nap_benh_vien!r}, "
+            f"khoa_ghep={self._khoa_ghep!r})"
+        )
     
