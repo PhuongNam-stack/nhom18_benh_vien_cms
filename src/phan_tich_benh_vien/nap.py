@@ -78,4 +78,21 @@ class BoNapBangChiSo(BoNapCoSo):
 
         return _doc_csv_an_toan(self.duong_dan)
 
+    def kiem_tra_luoc_do(self, df: pd.DataFrame) -> None:
+        """Kiem tra luoc do cot bat buoc tren bang chi so.
+        
+        Tham so:
+            df: DataFrame vua duoc doc tu nguon.
+            
+        Tra ve:
+            Khong tra ve gia tri 
+            
+        Ngoai le:
+            BangRongError: Neu bang rong.
+            ThieuCotError: Neu thieu cot bat buoc.
+            CotToanThieuError: Neu cot bat buoc toan gia tri thieu.
+        """
+        
+        self.kiem_tra_khung_du_lieu(df, self.cot_bat_buoc)
+
     
