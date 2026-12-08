@@ -99,3 +99,164 @@ class CauHinh:
         if duong_dan.is_absolute(): 
             return duong_dan
         return self._thu_muc_goc / duong_dan
+
+    @property
+    def du_lieu(self) -> dict[str, Any]:
+        """Tra ve ban sao nong cua tu dien cau hinh.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Tu dien chua toan bo cau hinh.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        return dict(self._du_lieu)
+
+    @property
+    def khoa_ghep(self) -> str:
+        """Tra ve ten cot khoa dung de ghep hai bang CMS.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Ten cot khoa ghep (mac dinh 'Facility ID').
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        return str(self.lay_muc("du_lieu").get("khoa_ghep", "Facility ID"))
+
+    @property
+    def duong_dan_chi_so(self) -> Path:
+        """Tra ve duong dan den tep CSV bang chi so benh vien.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Path toi tep chi so.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        muc = self.lay_muc("du_lieu")
+        return self.giai_quyet_duong_dan(
+            muc.get("tep_chi_so", "data/raw/Timely_and_Effective_Care-Hospital.csv")
+        )
+
+    @property
+    def duong_dan_benh_vien(self) -> Path:
+        """Tra ve duong dan den tep CSV danh muc benh vien.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong Path toi tep danh muc benh vien.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        muc = self.lay_muc("du_lieu")
+        return self.giai_quyet_duong_dan(
+            muc.get("tep_benh_vien", "data/raw/Hospital_General_Information.csv")
+        )
+
+    @property
+    def thu_tu_edv(self) -> list[str]:
+        """Tra ve danh sach cac muc quy mo EDV theo thu tu tang dan.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Danh sach chuoi thu tu EDV.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        muc = self.lay_muc("phan_tich")
+        return list(muc.get("thu_tu_edv", ["low", "medium", "high", "very high"]))
+
+    @property
+    def nguong_cho_cao_phut(self) -> float:
+        """Tra ve nguong thoi gian cho cao (phut) de danh gia qua tai.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So thuc nguong cho cao tinh bang phut (mac dinh 180.0).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        muc = self.lay_muc("phan_tich")
+        return float(muc.get("nguong_cho_cao_phut", 180.0))
+
+    @property
+    def nguong_mau_toi_thieu(self) -> int:
+        """Tra ve co mau toi thieu cho moi phan nhom so sanh.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen co mau toi thieu (mac dinh 5).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        muc = self.lay_muc("phan_tich")
+        return int(muc.get("nguong_mau_toi_thieu", 5))
+
+    @property
+    def dpi_bieu_do(self) -> int:
+        """Tra ve do phan giai DPI dung khi xuat bieu do PNG.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen DPI (toi thieu 150).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        muc = self.lay_muc("dau_ra")
+        return max(150, int(muc.get("dpi_bieu_do", 200)))
+
+    @property
+    def seed(self) -> int:
+        """Tra ve gia tri seed co dinh dung cho tinh tai lap.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen seed (mac dinh 20262).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        muc = self.lay_muc("du_an")
+        return int(muc.get("seed", 20262))
+
+    def lay_muc(self, ten_muc: str) -> dict[str, Any]:
+        """Lay mot nhom cau hinh con theo ten khoa.
+
+        Tham so:
+            ten_muc: Ten khoa cap cao nhat trong YAML (vi du: 'lam_sach').
+
+        Tra ve:
+            Tu dien cua nhom cau hinh tuong ung (hoac tu dien rong neu khong co).
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        gia_tri = self._du_lieu.get(ten_muc, {})
+        return dict(gia_tri) if isinstance(gia_tri, dict) else {}
