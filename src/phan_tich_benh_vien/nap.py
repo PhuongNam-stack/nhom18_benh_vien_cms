@@ -62,3 +62,20 @@ class BoNapBangChiSo(BoNapCoSo):
             duong_dan = duong_dan,
             cot_bat_buoc = cot_bat_buoc if cot_bat_buoc is not None else self.COT_MAC_DINH
         )
+
+    def doc_bang(self) -> pd.DataFrame:
+        """Doc tep CSV bang chi so thang DataFrame chuoi.
+        
+        Tham so:
+            Khong co
+            
+        Tra ve:
+            DataFrame tho cua bang chi so benh vien.
+            
+        Ngoai le:
+            BangRongError: Neu tep CSV dang rong.
+        """
+
+        return _doc_csv_an_toan(self.duong_dan)
+
+    
