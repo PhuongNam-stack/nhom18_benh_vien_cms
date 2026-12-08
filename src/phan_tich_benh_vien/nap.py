@@ -189,3 +189,68 @@ class BoHopNhatDuLieu:
         self._khoa_ghep: str = khoa_ghep
         self._so_dong_gan_nhat: int = 0
         self._so_dong_khong_khop: int = 0
+
+    @property
+    def bo_nap_chi_so(self) -> BoNapCoSo:
+        """Tra ve bo nap bang chi so (bang trai).
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong BoNapCoSo cua bang chi so.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+
+        return self._bo_nap_chi_so
+
+    @property
+    def bo_nap_bang_benh_vien(self) -> BoNapCoSo:
+        """Tra ve bo nap bang benh vien (bang phai).
+        
+        Tham so:
+            Khong co tham so dau vao.
+            
+        Tra ve:
+            Doi tuong BoNapCoSo cua bang benh vien.
+        
+        Ngoai le:
+            Khong co ngoai le.
+        """
+
+        return self._bo_nap_benh_vien
+
+    @property
+    def khoa_ghep(self) -> str:
+        """Tra ve ten cot khoa ghep giua hai bang.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi ten cot khoa ghep.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+
+        return self._khoa_ghep   
+
+    @property
+    def so_dong_khong_khop(self) -> int:
+        """Tra ve so dong bang trai khong tim thay khoa khop o bang phai.
+
+        Tham so:
+            Khong co
+
+        Tra ve:
+            So nguyen la so dong left_only o lan hop nhat gan nhat.
+
+        Ngoai le:
+            Khong phat sinh ngoai le
+        """
+
+        return self._so_dong_khong_khop  
+    
