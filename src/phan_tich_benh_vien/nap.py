@@ -136,3 +136,19 @@ class BoNapThongTinBenhVien(BoNapCoSo):
                 BangRongError: Neu tep CSV rong.
             """
             return _doc_csv_an_toan(self.duong_dan)
+
+    def kiem_tra_luoc_do(self, df: pd.DataFrame) -> None:
+        """Kiem tra luoc do cot bat buoc tren bang danh muc benh vien.
+
+        Tham so:
+            df: DataFrame vua doc tu nguon CSV.
+
+        Tra ve:
+            Khong tra ve gia tri
+
+        Ngoai le:
+            BangRongError: Neu bang rong.
+            ThieuCotError: Neu thieu cot bat buoc.
+            CotToanThieuError: Neu cot bat buoc toan gia tri thieu.
+        """
+        self.kiem_tra_khung_du_lieu(df, self.cot_bat_buoc)    
