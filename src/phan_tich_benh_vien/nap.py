@@ -335,4 +335,88 @@ class BoHopNhatDuLieu:
         bo_chi_so = BoNapBangChiSo(tep_chi_so, cot_bat_buoc=cot_chi_so)
         bo_bv = BoNapThongTinBenhVien(tep_bv, cot_bat_buoc=cot_benh_vien)
         return cls(bo_chi_so, bo_bv, khoa_ghep=ch.khoa_ghep)    
+
+    @staticmethod
+    def khu_trung_khoa_phai(
+        df_phai: pd.DataFrame,
+        khoa_ghep:str
+    ) -> pd.DataFrame:
+        """Loai bo cac dong trung khoa ghep o bang phai truoc khi left merge.
+
+        Tham so:
+            df_phai: DataFrame bang phai can khu trung khoa.
+            khoa_ghep: Ten cot khoa chinh can giu duy nhat.
+
+        Tra ve:
+            Ban sao DataFrame bang phai chi giu ban ghi dau tien cho moi khoa hop le.
+
+        Ngoai le:
+            ThieuCotError: Neu bang phai khong co cot khoa_ghep.
+        """
+        if khoa_ghep not in df_phai.columns:
+            raise ThieuCotError(f"Bang phai thieu cot khoa ghep: {khoa_ghep}")
+        ket_qua = df_phai.dropna(subset=[khoa_ghep]).copy()
+        ket_qua[khoa_ghep] = ket_qua[khoa_ghep].astype(str).str.strip()
+        return ket_qua.drop_duplicates(subset=[khoa_ghep], keep="first").reset_index(
+            drop=True
+        )
+
+    def hop_nhat(self) -> pd.DataFrame:
+        """Doc va ghep trai hai bang theo khoa_ghep, giu nguyen so dong bang trai.
+
+        Su dung chuan hoa khoa truoc khi noi, validate='many_to_one' va
+        indicator=True de dem dong khong khop va ngan no dong im lang.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame da hop nhat tu bang chi so va bang thong tin benh vien.
+
+        Ngoai le:
+            LoiDuLieuBenhVienError: Neu du lieu dau vao rong, thieu cot hoac no dong.
+        """
+
+        df_trai = self._bo_nap_chi_so.doc_du_lieu().copy()
+        df_phai = self._bo_nap_benh_vien.doc_du_lieu().copy()
+
+        if self._khoa_ghep not in df_trai.columns:
+            raise ThieuCotError(f"Bang trai thieu cot khoa ghep {self._khoa_ghep}")
+
+        mask_khoa_trai = df_trai[self._khoa_ghep].notna()
+        df_trai.loc[mask_khoa_trai, self._khoa_ghep] = (
+            df_trai.loc[mask_khoa_trai, self._khoa_ghep].astype(str).str.strip())
+
+        df_phai_sach = self.khu_trung_khoa_phai(df_phai, self._khoa_ghep)
+   
+        cot_trung_ten = [
+            cot
+            for cot in df_phai_sach.columns
+            if cot in df_trai.columns and cot != self._khoa_ghep
+        ]
+        if cot_trung_ten:
+            df_phai_sach = df_phai_sach.drop(columns=cot_trung_ten)
+
+        try:
+            df_hop = df_trai.merge(
+                df_phai_sach,
+                on=self._khoa_ghep,
+                how="left",
+                validate="many_to_one",
+                indicator=True,
+            )
+        except pd.errors.MergeError as loi:
+            raise LoiKhoaGhepError(
+                f"Khoa ghep '{self._khoa_ghep}' o bang phai khong duy nhat: {loi}"
+            ) from loi
+
+        if len(df_hop) != len(df_trai):
+            raise LoiKhoaGhepError(
+                f"Phep ghep lam thay doi so dong: {len(df_trai)} -> {len(df_hop)}"
+            )
+
+        self._so_dong_khong_khop = int((df_hop["_merge"] == "left_only").sum())
+        df_hop = df_hop.drop(columns=["_merge"])
+        self._so_dong_gan_nhat = len(df_hop)
+        return df_hop 
     
