@@ -260,3 +260,72 @@ class CauHinh:
         """
         gia_tri = self._du_lieu.get(ten_muc, {})
         return dict(gia_tri) if isinstance(gia_tri, dict) else {}
+
+    def __getitem__(self, khoa: str) -> Any:
+        """Truy cap mot nhom hoac khoa cau hinh bang cu phap ngoac vuong.
+
+        Tham so:
+            khoa: Ten khoa cap cao nhat trong cau hinh.
+
+        Tra ve:
+            Gia tri cau hinh (tra ban sao nong neu la dict hoac list).
+
+        Ngoai le:
+            KeyError: Neu khoa khong ton tai trong cau hinh.
+        """
+        if khoa not in self._du_lieu:
+            raise KeyError(f"Khong tim thay khoa cau hinh: {khoa!r}")
+        gia_tri = self._du_lieu[khoa]
+        if isinstance(gia_tri, dict):
+            return dict(gia_tri)
+        if isinstance(gia_tri, list):
+            return list(gia_tri)
+        return gia_tri
+
+    def __contains__(self, khoa: object) -> bool:
+        """Kiem tra su ton tai cua mot khoa trong cau hinh qua toan tu 'in'.
+
+        Tham so:
+            khoa: Ten khoa can kiem tra.
+
+        Tra ve:
+            True neu khoa ton tai, nguoc lai False.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        return khoa in self._du_lieu
+
+    def __repr__(self) -> str:
+        """Bieu dien chuoi chinh thuc cua doi tuong CauHinh.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta doi tuong CauHinh.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        ten_lop = type(self).__name__
+        return (
+            f"{ten_lop}(thu_muc_goc={self._thu_muc_goc!r}, "
+            f"nhom={list(self._du_lieu.keys())!r})"
+        )
+
+    def __eq__(self, k: object) -> bool:
+        """So sanh bang giua hai doi tuong CauHinh.
+
+        Tham so:
+            k: Doi tuong can so sanh.
+
+        Tra ve:
+            True neu cung lop va cung du lieu cau hinh; NotImplemented neu khac loai.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        if not isinstance(k, CauHinh):
+            return NotImplemented
+        return self._du_lieu == k._du_lieu and self._thu_muc_goc == k._thu_muc_goc
