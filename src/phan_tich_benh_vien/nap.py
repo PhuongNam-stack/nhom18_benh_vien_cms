@@ -25,7 +25,7 @@ def _doc_csv_an_toan(duong_dan: Path) -> pd.DataFrame:
         BangRongError: Neu tep CSV dang rong hoac khong co dong du lieu nao. """
 
     try:
-        df = pd.read_csv(duong_dan, dtype = str, keep_default_na = True)
+        df = pd.read_csv(duong_dan, dtype = str, keep_default_na = True, encoding = "utf-8-sig")
     except pd.errors.EmptyDataError as loi:
         raise BangRongError(f"Tep CSV rong, khong co du lieu {duong_dan}") from loi
 
@@ -33,7 +33,4 @@ def _doc_csv_an_toan(duong_dan: Path) -> pd.DataFrame:
         raise BangRongError(f"Bang du lieu rong, khong co ban ghi: {duong_dan}")
 
     return df
-
-
-    
     
