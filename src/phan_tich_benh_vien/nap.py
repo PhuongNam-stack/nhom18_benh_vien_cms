@@ -470,4 +470,58 @@ class BoHopNhatDuLieu:
             f"bo_nap_benh_vien={self._bo_nap_benh_vien!r}, "
             f"khoa_ghep={self._khoa_ghep!r})"
         )
+
+def nap_du_lieu_tu_duong_dan(
+        duong_dan: str | Path,
+        cau_hinh: CauHinh | None = None,
+) -> pd.DataFrame:
+    """Nap du lieu tu mot thu muc chua 2 tep CSV hoac tu mot tep CSV don le.
     
+    Tham so:
+        duong_dan: duong dan den thu muc chua 2 tep du lieu
+        cau_hinh: doi tuong CauHinh tuy chon.
+        
+    Tra ve:
+        DataFrame da doc (va da hop nhat neu duong_dan la thu muc).
+        
+    Ngoai le:
+        FileNotFoundError: Neu duong_dan khong ton tai.
+        LoiDuLieuBenhVienError: Neu du lieu khong dat yeu cau luoc do.
+    """
+
+    thu_muc = Path(duong_dan)
+    if not thu_muc.exists():
+        raise FileNotFoundError(f"Duong dan khong ton tai: {thu_muc}")
+
+    if thu_muc.is_dir():
+        bo_hop_nhat = BoHopNhatDuLieu.tu_thu_muc(thu_muc, cau_hinh=cau_hinh)
+        return bo_hop_nhat.hop_nhat()
+
+    try:
+        cac_cot = set(pd.read_csv(thu_muc, nrows=0, encoding="utf-8-sig").columns)
+    except pd.errors.EmptyDataError as loi:
+        raise BangRongError(f"Tep CSV rong, khong co du lieu: {thu_muc}") from loi
+
+    if set(BoNapBangChiSo.COT_MAC_DINH).issubset(cac_cot):
+        return BoNapBangChiSo(thu_muc).doc_du_lieu()
+    if set(BoNapThongTinBenhVien.COT_MAC_DINH).issubset(cac_cot):
+        return BoNapThongTinBenhVien(thu_muc).doc_du_lieu()
+
+    df_kiem_tra = _doc_csv_an_toan(thu_muc)
+    BoNapCoSo.kiem_tra_khung_du_lieu(df_kiem_tra, ["Facility ID"])
+    return df_kiem_tra
+
+def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
+    """Nap du lieu tu thu muc chua 2 tep CSV CMS hoac tu 1 tep CSV don le.
+
+    Tham so:
+        duong_dan: Duong dan toi thu muc chua 2 tep CSV CMS hoac 1 tep CSV.
+
+    Tra ve:
+        DataFrame da doc (va da left-merge theo Facility ID neu la thu muc).
+
+    Ngoai le:
+        FileNotFoundError: Neu duong_dan khong ton tai hoac thieu tep CSV.
+        LoiDuLieuBenhVienError: Neu du lieu vi pham luoc do.
+    """
+    return nap_du_lieu_tu_duong_dan(duong_dan)
