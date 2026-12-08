@@ -95,4 +95,30 @@ class BoNapBangChiSo(BoNapCoSo):
         
         self.kiem_tra_khung_du_lieu(df, self.cot_bat_buoc)
 
+class BoNapThongTinBenhVien(BoNapCoSo):
+    """Bo nap du lieu cho bang danh muc thong tin chung benh vien."""
+
+    COT_MAC_DINH: tuple[str, ...] = ("Facility ID", "Hospital Type", "Hospital Ownership")
+
+    def __init__(
+        self,
+        duong_dan: str | Path,
+        cot_bat_buoc: list[str] | tuple[str, ...] | None = None
+    ) -> None:
+        """Khoi tao bo nap bang thong tin chung benh vien.
     
+        Tham so:
+            duong_dan: Duong dan den tep CSV danh muc benh vien.
+            cot_bat_buoc: Danh sach cot bat buoc; mac dinh dung COT_MAC_DINH.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            FileNotFoundError: Neu tep duong_dan khong ton tai.
+        """
+
+        super().__init__(
+            duong_dan=duong_dan,
+            cot_bat_buoc=cot_bat_buoc if cot_bat_buoc is not None else self.COT_MAC_DINH
+        )
