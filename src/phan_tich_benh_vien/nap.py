@@ -1,7 +1,6 @@
 """Module nap va hop nhat du lieu tu 2 bang CMS cua benh vien"""
-
+from __future__ import annotations
 from pathlib import Path
-
 import pandas as pd 
 
 from .cau_hinh import CauHinh
@@ -253,4 +252,87 @@ class BoHopNhatDuLieu:
         """
 
         return self._so_dong_khong_khop  
+
+    @staticmethod
+    def _tim_cap_csv_trong_thu_muc(
+        thu_muc_path: Path,
+        cot_chi_so: tuple[str, ...],
+        cot_benh_vien: tuple[str, ...],
+    ) -> tuple[Path, Path]:
+        """Tim hai tep CSV tuong ung bang chi so va bang benh vien theo header.
+
+        Tham so:
+            thu_muc_path: Thu muc chua cac tep CSV.
+            cot_chi_so: Tap cot dac trung cua bang chi so
+            cot_benh_vien: Tap cot dac trung cua bang danh muc benh vien.
+
+        Tra ve:
+            Cap duong dan (tep_chi_so, tep_benh_vien)
+
+        Ngoai le:
+            FileNotFoundError: Neu khong tim du hai tep CSV phu hop.
+        """
+        tep_chi_so: Path | None = None
+        tep_bv: Path | None = None
+
+        for tep_csv in sorted(thu_muc_path.glob("*.csv")):
+            try:
+                tieu_de = set(pd.read_csv(tep_csv, nrows = 0, encoding ="utf-8-sig").columns)
+            except pd.errors.EmptyDataError:
+                continue
+
+            if tep_chi_so is None and set(cot_chi_so).issubset(tieu_de):
+                tep_chi_so = tep_csv
+                continue
+            if tep_bv is None and set(cot_benh_vien).issubset(tieu_de):
+                tep_bv = tep_csv
+
+        if tep_chi_so is None or tep_bv is None:
+            raise FileNotFoundError(
+                f"Khong tim du 2 tep CSV CMS hop le trong thu muc: {thu_muc_path}"
+            )
+        return (tep_chi_so, tep_bv)
+
+    @classmethod 
+    def tu_thu_muc(
+        cls,
+        thu_muc: str | Path,
+        cau_hinh: CauHinh | None = None
+    ) -> BoHopNhatDuLieu:
+        """Tu dong nhan dien hai tep CSV trong thu muc va tao BoHopNhatDuLieu.
+
+        Tham so:
+            thu_muc: Thu muc chua hai tep CSV nguon CMS.
+            cau_hinh: Doi tuong CauHinh tuy chon de doc ten tep va cot bat buoc.
+
+        Tra ve:
+            Doi tuong BoHopNhatDuLieu san sang hop nhat.
+
+        Ngoai le:
+            FileNotFoundError: Neu thu muc khong ton tai hoac thieu tep CSV phu hop.
+        """
+        thu_muc_path = Path(thu_muc)
+        if not thu_muc_path.is_dir():
+            raise FileNotFoundError(f"Thu muc du lieu khong ton tai: {thu_muc_path}")
+
+        ch = cau_hinh if cau_hinh is not None else CauHinh.tu_tep.yaml()
+        cot_cfg = ch.lay_muc("cot_bat_buoc")
+
+        cot_chi_so = tuple(cot_cfg.get("bang_chi_so", BoNapBangChiSo.COT_MAC_DINH))
+        cot_benh_vien = tuple(cot_cfg.get("bang_bang_vien", BoNapThongTinBenhVien.COT_MAC_DINH))
+
+        tep_chi_so_mac_dinh = thu_muc_path / ch.duong_dan_chi_so.name
+        tep_bv_mac_dinh = thu_muc_path / ch.duong_dan_benh_vien.name
+
+        if tep_chi_so_mac_dinh.is_file() and tep_bv_mac_dinh.is_file():
+            tep_chi_so = tep_chi_so_mac_dinh
+            tep_bv = tep_bv_mac_dinh
+        else:
+            tep_chi_so, tep_bv = cls._tim_cap_csv_trong_thu_muc(
+                thu_muc_path, cot_chi_so, cot_benh_vien
+            )
+
+        bo_chi_so = BoNapBangChiSo(tep_chi_so, cot_bat_buoc=cot_chi_so)
+        bo_bv = BoNapThongTinBenhVien(tep_bv, cot_bat_buoc=cot_benh_vien)
+        return cls(bo_chi_so, bo_bv, khoa_ghep=ch.khoa_ghep)    
     
