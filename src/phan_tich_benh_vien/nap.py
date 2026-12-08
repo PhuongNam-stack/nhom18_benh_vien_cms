@@ -152,3 +152,40 @@ class BoNapThongTinBenhVien(BoNapCoSo):
             CotToanThieuError: Neu cot bat buoc toan gia tri thieu.
         """
         self.kiem_tra_khung_du_lieu(df, self.cot_bat_buoc)    
+
+class BoHopNhatDuLieu:
+    """Lop thuc hien hop nhat bang chi so (trai) va danh muc benh vien (phai).
+
+    Ap dung quan he chua (composition) voi hai doi tuong BoNapCoSo va khu trung
+    khoa ghep o bang phai truoc khi left merge de dam bao khong nhan ban dong.
+    """
+
+    def __init__(
+        self,
+        bo_nap_chi_so: BoNapCoSo,
+        bo_nap_benh_vien: BoNapCoSo,
+        khoa_ghep: str = "Facility ID",
+    ) -> None:
+        """Khoi tao bo hop nhat tu hai bo nap du lieu doc lap.
+
+        Tham so:
+            bo_nap_chi_so: Bo nap bang chi so (bang trai).
+            bo_nap_benh_vien: Bo nap bang danh muc benh vien (bang phai).
+            khoa_ghep: Ten cot khoa dung de ghep hai bang.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            TypeError: Neu bo nap khong ke thua BoNapCoSo.
+        """
+        if not isinstance(bo_nap_chi_so, BoNapCoSo) or not isinstance(
+            bo_nap_benh_vien, BoNapCoSo
+        ):
+            raise TypeError("Hai bo nap truyen vao phai ke thua BoNapCoSo.")
+        
+        self._bo_nap_chi_so: BoNapCoSo = bo_nap_chi_so
+        self._bo_nap_benh_vien: BoNapCoSo = bo_nap_benh_vien
+        self._khoa_ghep: str = khoa_ghep
+        self._so_dong_gan_nhat: int = 0
+        self._so_dong_khong_khop: int = 0
