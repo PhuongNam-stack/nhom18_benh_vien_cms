@@ -33,4 +33,32 @@ def _doc_csv_an_toan(duong_dan: Path) -> pd.DataFrame:
         raise BangRongError(f"Bang du lieu rong, khong co ban ghi: {duong_dan}")
 
     return df
-    
+
+class BoNapBangChiSo(BoNapCoSo):
+    """Bo nap du lieu cho bang chi so chat luong benh vien (Timely and Effective Care Hospital)."""
+
+    COT_MAC_DINH: tuple[str, ...] = ("Facility ID", "Condition", "Measure ID", "Score")
+
+    def __init__(
+            self,
+            duong_dan: str | Path,
+            cot_bat_buoc: list[str] | tuple[str, ...] | None = None
+        ) -> None:
+        
+        """Khoi tao bo nap bang chi so benh vien.
+        
+        Tham so:
+            duong_dan: Duong dan den tep CSV bang chi so.
+            cot_bat_buoc: Danh sach cot bat buoc; mac dinh dung COT_MAC_DINH
+            
+        Tra ve:
+            Khong co gia tri tra ve.
+
+        Ngoai le:
+            FileNotFoundError: Neu tep duong_dan khong ton tai.
+        """
+
+        super().__init__(
+            duong_dan = duong_dan,
+            cot_bat_buoc = cot_bat_buoc if cot_bat_buoc is not None else self.COT_MAC_DINH
+        )
