@@ -49,3 +49,40 @@ class TapKeThongKeLamSach:
         self._kieu_sai: int = cac_gia_tri["kieu_sai"]
         self._danh_muc_chuan_hoa: int = cac_gia_tri["danh_muc_chuan_hoa"]   
 
+    @property 
+    def gia_tri_thieu(self) -> int:
+        """Tra ve so luong so luong o gia tri thieu."""
+        return self._gia_tri_thieu
+
+    @property
+    def ban_ghi_trung(self) -> int:
+        """Tra ve so luong ban ghi trung lap da khu."""
+        return self._ban_ghi_trung
+
+    @property
+    def kieu_sai(self) -> int:
+        """Tra ve so luong o sai kieu hoac ngoai mien da xu ly."""
+        return self._kieu_sai
+
+    @property
+    def danh_muc_chuan_hoa(self) -> int:
+        """Tra ve so luong o danh muc/chuoi da chuan hoa."""
+        return self._danh_muc_chuan_hoa    
+
+    def thanh_tu_dien(self) -> dict[str,int]:
+        """Chuyen doi tuong thong ke thanh tu dien dung 4 khoa bat buoc.
+        
+        Tham so:
+            Khong co tham so.
+            
+        Tra ve:
+            Tu dien gom 4 khoa so nguyen: gia_tri_thieu, ban_ghi_trung,
+            kieu_sai va danh_muc_chuan_hoa."""
+
+        return {
+            "gia_tri_thieu": self._gia_tri_thieu,
+            "ban_ghi_trung": self._ban_ghi_trung,
+            "kieu_sai": self._kieu_sai,
+            "danh_muc_chuan_hoa": self._danh_muc_chuan_hoa,
+        }
+
