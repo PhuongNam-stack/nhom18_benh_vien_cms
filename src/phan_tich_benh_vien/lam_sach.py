@@ -182,6 +182,21 @@ class BoLamSachYTe:
         """
         return self._cau_hinh
 
+    @property
+    def so_quy_tac_danh_muc(self) -> int:
+        """Tra ve tong so nhan chuan hoa danh muc khai bao trong cau hinh.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Tong so quy tac cua Hospital Ownership va Hospital Type.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        return len(self._anh_xa_danh_muc("so_huu_chuan")) + len(self._anh_xa_danh_muc("loai_hinh_chuan"))
+
     @staticmethod
     def chuan_hoa_khoang_trang(chuoi: object) -> object:
         """Rut gon nhieu khoang trang lien tiep va bo khoang trang 2 dau.
