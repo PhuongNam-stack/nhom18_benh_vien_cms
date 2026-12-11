@@ -8,7 +8,7 @@ import pandas as pd
 from .cau_hinh import CauHinh
 from .lop_co_so import BangRongError
 
-class TapKeThongKeLamSach:
+class TapThongKeLamSach:
     """Lop dong goi ket qua thong ke 4 nhom khuyet tat du lieu da xu ly."""
 
     def __init__(
@@ -86,3 +86,62 @@ class TapKeThongKeLamSach:
             "danh_muc_chuan_hoa": self._danh_muc_chuan_hoa,
         }
 
+    def __len__(self) -> int:
+        """Tra ve tong so luong khuyet tat du lieu da ghi nhan qua 4 nhom.
+        
+        Tham so:
+            Khong co tham so.
+            
+        Tra ve:
+            Tong so nguyen cua 4 chi so thong ke.
+            
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+
+        return (
+            self._gia_tri_thieu
+            + self._ban_ghi_trung
+            + self._kieu_sai
+            + self._danh_muc_chuan_hoa)
+
+    def __eq__(self, k: object) -> bool:
+        """So sanh bang theo noi dung giua hai TapThongKeLamSach.
+
+        Tham so:
+            k: Doi tuong can so sanh.
+
+        Tra ve:
+            True neu cung lop va cung ca 4 chi so; NotImplemented neu khac loai.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        if not isinstance(k, TapThongKeLamSach):
+            return NotImplemented
+        return (
+            self._gia_tri_thieu == k._gia_tri_thieu
+            and self._ban_ghi_trung == k._ban_ghi_trung
+            and self._kieu_sai == k._kieu_sai
+            and self._danh_muc_chuan_hoa == k._danh_muc_chuan_hoa
+        )
+
+    def __repr__(self) -> str:
+        """Bieu dien chuoi go lai duoc cho doi tuong TapThongKeLamSach.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi bieu thuc khoi tao TapThongKeLamSach.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        ten_lop = type(self).__name__
+        return (
+            f"{ten_lop}(gia_tri_thieu={self._gia_tri_thieu}, "
+            f"ban_ghi_trung={self._ban_ghi_trung}, "
+            f"kieu_sai={self._kieu_sai}, "
+            f"danh_muc_chuan_hoa={self._danh_muc_chuan_hoa})"
+        )
