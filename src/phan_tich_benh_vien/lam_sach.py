@@ -165,4 +165,21 @@ class BoLamSachYTe:
         Ngoai le:
             FileNotFoundError: Neu khong tim thay tep cau hinh.yaml mac dinh."""
 
-        self.cau_hinh: CauHinh = (cau_hinh if cau_hinh is not None else CauHinh.tu_tep.yaml())
+        self._cau_hinh: CauHinh = (cau_hinh if cau_hinh is not None else CauHinh.tu_tep.yaml())
+
+    @property 
+    def cau_hinh(self) -> CauHinh:
+        """Tra ve doi tuong CauHinh dang duoc su dung.
+        
+        Tham so:
+            Khong co tham so dau vao.
+            
+        Tra ve:
+            Doi tuong CauHinh cua bo lam sach.
+            
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        return self._cau_hinh
+
+    
