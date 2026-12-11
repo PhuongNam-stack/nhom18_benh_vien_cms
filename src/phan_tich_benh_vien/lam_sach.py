@@ -182,4 +182,35 @@ class BoLamSachYTe:
         """
         return self._cau_hinh
 
-    
+    @staticmethod
+    def chuan_hoa_khoang_trang(chuoi: object) -> object:
+        """Rut gon nhieu khoang trang lien tiep va bo khoang trang 2 dau.
+        
+        Tham so:
+            chuoi: Gia tri can chuan hoa (neu la NaN/None se giu nguyen).
+            
+        Tra ve:
+            Chuoi da chuan hoa hoac gia tri goc neu bi thieu.
+            
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+
+        if pd.isna(chuoi):
+            return np.nan
+        return " ".join(str(chuoi).split())
+
+    def _tap_chuoi_thieu_thuong(self) -> set[str]:
+        """Lay tap cac chuoi dai dien gia tri thieu o dang chu thuong"""
+
+        muc = self._cau_hinh.lay_muc("lam_sach")
+        mac_dinh = ["Not Available", "Not Applicable", "N/A", "NA", "None", "Null", "--", ""]
+        danh_sach = muc.get("chuoi_thieu", mac_dinh)
+        return {str(gt).strip().lower() for gt in danh_sach}
+
+    def _anh_xa_danh_muc(self, ten_khoa: str) -> dict[str, str]:
+        """Tao bang anh xa tu chu thuong sang ten chuan trong cau hinh"""
+
+        muc = self._cau_hinh.lay_muc("lam_sach")
+        danh_sach = muc.get(ten_khoa, [])
+        return {str(self.chuan_khoang_trang(gt)).lower(): str(gt) for gt in danh_sach}
