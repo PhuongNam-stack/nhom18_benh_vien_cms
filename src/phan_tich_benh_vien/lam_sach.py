@@ -6,7 +6,7 @@ import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import BangRongError
+from .lop_co_so import BangRongError, LoiThongKeLamSachError
 
 class TapThongKeLamSach:
     """Lop dong goi ket qua thong ke 4 nhom khuyet tat du lieu da xu ly."""
@@ -42,7 +42,7 @@ class TapThongKeLamSach:
 
         for ten, gt in cac_gia_tri.items():
             if gt < 0:
-                raise ValueError(f"Chi so thong ke '{ten}' khong duoc am: {gt}")
+                raise LoiThongKeLamSachError(f"Chi so thong ke '{ten}' khong duoc am: {gt}")
 
         self._gia_tri_thieu: int = cac_gia_tri["gia_tri_thieu"]
         self._ban_ghi_trung: int = cac_gia_tri["ban_ghi_trung"]
@@ -51,22 +51,60 @@ class TapThongKeLamSach:
 
     @property 
     def gia_tri_thieu(self) -> int:
-        """Tra ve so luong so luong o gia tri thieu."""
+        """Tra ve so luong o gia tri thieu.
+    
+            Tham so:
+                Khong co.
+    
+            Tra ve:
+                So nguyen khong am bieu dien so o thieu da ghi nhan.
+    
+            Ngoai le:
+                Khong phat sinh ngoai le.
+            """
         return self._gia_tri_thieu
 
     @property
     def ban_ghi_trung(self) -> int:
-        """Tra ve so luong ban ghi trung lap da khu."""
+        """Tra ve so luong ban ghi trung lap da khu.
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            So nguyen khong am bieu dien so ban ghi trung da ghi nhan.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return self._ban_ghi_trung
 
     @property
     def kieu_sai(self) -> int:
-        """Tra ve so luong o sai kieu hoac ngoai mien da xu ly."""
+        """Tra ve so luong o sai kieu hoac ngoai mien da xu ly.
+
+            Tham so:
+                Khong co.
+    
+            Tra ve:
+                So nguyen khong am bieu dien so o sai kieu du lieu da ghi nhan.
+    
+            Ngoai le:
+                Khong phat sinh ngoai le.
+            """
         return self._kieu_sai
 
     @property
     def danh_muc_chuan_hoa(self) -> int:
-        """Tra ve so luong o danh muc/chuoi da chuan hoa."""
+        """Tra ve so luong o danh muc/chuoi da chuan hoa.
+            Tham so:
+                Khong co.
+    
+            Tra ve:
+                So nguyen khong am bieu dien so o danh muc chua chuan hoa da ghi nhan.
+    
+            Ngoai le:
+                Khong phat sinh ngoai le.
+            """
         return self._danh_muc_chuan_hoa    
 
     def thanh_tu_dien(self) -> dict[str,int]:
