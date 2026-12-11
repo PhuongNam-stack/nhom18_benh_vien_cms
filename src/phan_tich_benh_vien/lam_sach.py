@@ -145,3 +145,24 @@ class TapThongKeLamSach:
             f"kieu_sai={self._kieu_sai}, "
             f"danh_muc_chuan_hoa={self._danh_muc_chuan_hoa})"
         )
+
+class BoLamSachYTe:
+    """Lop thuc hien lam sach va chuan hoa du lieu benh vien CMS.
+    
+    Su dung quan he chua (composition) voi doi tuong CauHinh de lay quy tac
+    chuoi thieu, danh muc chuan, cot so va cot ngay thang.
+    """
+
+    def __init__(self, cau_hinh: CauHinh | None = None) -> None:
+        """Khoi tao bo lam voi do tuong cau hinh.
+        
+        Tham so:
+            cau_hinh: Doi tuong CauHinh; neu None se tu dong nap tu cau_hinh.yaml.
+            
+        Tra ve:
+            Khong co gia tri tra ve.
+            
+        Ngoai le:
+            FileNotFoundError: Neu khong tim thay tep cau hinh.yaml mac dinh."""
+
+        self.cau_hinh: CauHinh = (cau_hinh if cau_hinh is not None else CauHinh.tu_tep.yaml())
