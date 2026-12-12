@@ -575,3 +575,35 @@ class BoLamSachYTe:
             danh_muc_chuan_hoa=danh_muc_chuan_hoa,
         )
         return tap_thong_ke.thanh_tu_dien()
+
+    def __repr__(self) -> str:
+        """Bieu dien chuoi chinh thuc cua doi tuong BoLamSachYTe.
+        
+        Tham so:
+            Khong co.
+            
+        Tra ve:
+            Chuoi mo ta BoLamSachYTe va cau hinh.
+            
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+
+        ten_lop = type(self).__name__
+        return f"{ten_lop}(cau_hinh ={self._cau_hinh!r})"
+
+    def __eq__(self, k:object) -> bool:
+        """So sanh bang giua hai doi tuong BoLamSachYTe.
+        
+        Tham so:
+            k: Doi tuong can so sanh.
+            
+        Tra ve:
+            True neu cung lop va cung cau hinh; Not Implemented neu khac loai.
+            
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        if not isinstance(k, BoLamSachYTe):
+            return NotImplemented
+        return self._cau_hinh == k._cau_hinh
