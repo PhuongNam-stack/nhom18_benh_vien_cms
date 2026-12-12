@@ -267,3 +267,139 @@ class BoLamSachYTe:
         muc = self._cau_hinh.lay_muc("lam_sach")
         danh_sach = muc.get(ten_khoa, [])
         return {str(self.chuan_khoang_trang(gt)).lower(): str(gt) for gt in danh_sach}
+
+    @staticmethod
+    def _chuan_hoa_cot_chuoi(
+        cot: pd.Series,
+        chuoi_thieu: set[str],
+    ) -> pd.Series:
+        """Cat khoang trang va thay the chuoi thieu thanh NaN bang vector hoa .str."""
+        da_cat = cot.astype("object").where(cot.notna(), np.nan)
+        mask_hop_le = da_cat.notna()
+        if not mask_hop_le.any():
+            return da_cat
+
+        gia_tri_sach = (da_cat[mask_hop_le].astype(str).str.strip().str.replace(r"\s+", " ", regex=True))
+        mask_thieu = gia_tri_sach.str.lower().isin(chuoi_thieu)
+        gia_tri_sach = gia_tri_sach.where(~mask_thieu, np.nan)
+        da_cat.loc[mask_hop_le] = gia_tri_sach
+        return da_cat
+
+    def _chuan_hoa_danh_muc(self, kq: pd.DataFrame) -> pd.DataFrame:
+        """Chuan hoa gia tri cho cac cot danh muc va cot EDV theo phuong thuc vector hoa."""
+        muc_ls = self._cau_hinh.lay_muc("lam_sach")
+        muc_pt = self._cau_hinh.lay_muc("phan_tich")
+        ma_edv = str(muc_pt.get("ma_edv", "EDV"))
+
+        anh_xa_so_huu = self._anh_xa_danh_muc("so_huu_chuan")
+        anh_xa_loai_hinh = self._anh_xa_danh_muc("loai_hinh_chuan")
+
+        if "State" in kq.columns:
+            mask = kq["State"].notna()
+            kq.loc[mask, "State"] = kq.loc[mask, "State"].astype(str).str.upper()
+
+        if "Emergency Services" in kq.columns:
+            mask = kq["Emergency Services"].notna()
+            es_goc = kq.loc[mask, "Emergency Services"].astype(str)
+            es_lower = es_goc.str.lower()
+            kq.loc[mask, "Emergency Services"] = np.where(
+                es_lower == "yes",
+                "Yes",
+                np.where(es_lower == "no", "No", es_goc.str.title()),
+            )
+
+        if "Hospital Ownership" in kq.columns and anh_xa_so_huu:
+            mask = kq["Hospital Ownership"].notna()
+            goc = kq.loc[mask, "Hospital Ownership"].astype(str)
+            kq.loc[mask, "Hospital Ownership"] = (
+                goc.str.lower().map(anh_xa_so_huu).fillna(goc)
+            )
+
+        if "Hospital Type" in kq.columns and anh_xa_loai_hinh:
+            mask = kq["Hospital Type"].notna()
+            goc = kq.loc[mask, "Hospital Type"].astype(str)
+            kq.loc[mask, "Hospital Type"] = (
+                goc.str.lower().map(anh_xa_loai_hinh).fillna(goc)
+            )
+
+        if "ZIP Code" in kq.columns:
+            mask = kq["ZIP Code"].notna()
+            chuoi_zip = (
+                kq.loc[mask, "ZIP Code"]
+                .astype(str)
+                .str.strip()
+                .str.replace(r"^(\d+)\.0$", r"\1", regex=True)
+            )
+            la_so_ngan = chuoi_zip.str.isdigit() & (chuoi_zip.str.len() < 5)
+            kq.loc[mask, "ZIP Code"] = np.where(
+                la_so_ngan, chuoi_zip.str.zfill(5), chuoi_zip
+            )
+
+        if "EDV" in kq.columns:
+            mask = kq["EDV"].notna()
+            kq.loc[mask, "EDV"] = kq.loc[mask, "EDV"].astype(str).str.lower()
+
+        if "Measure ID" in kq.columns and "Score" in kq.columns:
+            mask_edv = kq["Measure ID"].eq(ma_edv) & kq["Score"].notna()
+            kq.loc[mask_edv, "Score"] = (
+                kq.loc[mask_edv, "Score"].astype(str).str.lower()
+            )
+
+        cot_danh_muc = muc_ls.get("cot_danh_muc", [])
+        for cot in cot_danh_muc:
+            if cot in kq.columns and cot not in {"State", "Emergency Services"}:
+                mask = kq[cot].notna()
+                kq.loc[mask, cot] = kq.loc[mask, cot].astype(str)
+
+        return kq
+
+    def _chuan_hoa_kieu_du_lieu(self, kq: pd.DataFrame) -> pd.DataFrame:
+        """Chuyen doi kieu so, ngay thang va kiem tra mien gia tri hop le."""
+        muc_ls = self._cau_hinh.lay_muc("lam_sach")
+        muc_pt = self._cau_hinh.lay_muc("phan_tich")
+        ma_edv = str(muc_pt.get("ma_edv", "EDV"))
+        ma_cho_ed = str(muc_pt.get("ma_cho_ed", "OP_18b"))
+
+        cot_so = set(muc_ls.get("cot_so", ["Sample", "Hospital overall rating"]))
+        cot_khong_am = set(muc_ls.get("cot_khong_am", ["Sample"]))
+        cot_ngay = set(muc_ls.get("cot_ngay", ["Start Date", "End Date"]))
+
+        for cot in cot_so:
+            if cot in kq.columns:
+                kq[cot] = pd.to_numeric(kq[cot], errors="coerce").astype("float64")
+                if cot in cot_khong_am:
+                    kq.loc[kq[cot] < 0, cot] = np.nan
+
+        if "Hospital overall rating" in kq.columns:
+            mask_ngoai_mien = (kq["Hospital overall rating"] < 1) | (
+                kq["Hospital overall rating"] > 5
+            )
+            kq.loc[mask_ngoai_mien, "Hospital overall rating"] = np.nan
+
+        for cot in cot_ngay:
+            if cot in kq.columns and not pd.api.types.is_datetime64_any_dtype(
+                kq[cot]
+            ):
+                kq[cot] = pd.to_datetime(kq[cot], format="mixed", errors="coerce")
+
+        if "Measure ID" in kq.columns and "Score" in kq.columns:
+            la_edv = kq["Measure ID"].eq(ma_edv)
+            score_so = pd.to_numeric(
+                kq["Score"].where(~la_edv), errors="coerce"
+            ).astype("float64")
+
+            la_chi_so_cho = kq["Measure ID"].astype(str).str.startswith("OP_18")
+            mask_am_cho = la_chi_so_cho & (score_so < 0)
+            score_so = score_so.where(~mask_am_cho, np.nan)
+
+            mask_khong_hop_le = (~la_edv) & kq["Score"].notna() & score_so.isna()
+            kq.loc[mask_khong_hop_le, "Score"] = np.nan
+            kq["Score_so"] = score_so
+
+        if ma_cho_ed in kq.columns:
+            kq[ma_cho_ed] = pd.to_numeric(
+                kq[ma_cho_ed], errors="coerce"
+            ).astype("float64")
+            kq.loc[kq[ma_cho_ed] < 0, ma_cho_ed] = np.nan
+
+        return kq
