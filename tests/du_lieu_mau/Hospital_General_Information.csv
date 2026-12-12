@@ -1,0 +1,8 @@
+Facility ID,Hospital Type,Hospital Ownership,Emergency Services,Hospital overall rating
+010001,Acute Care Hospitals,proprietary ,yes,4
+010001,Critical Access Hospitals,Government - Local,no,3
+010002,Acute Care Hospitals,Proprietary,Yes,5
+010003,Acute Care Hospitals,Government - State,Yes,3
+010004,Acute Care Hospitals,Government - State,Yes,Not Available
+010005,Critical Access Hospitals,Government - Local,Yes,4
+010006,Critical Access Hospitals,Government - Local,No,2
