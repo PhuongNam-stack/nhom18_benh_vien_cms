@@ -607,3 +607,33 @@ class BoLamSachYTe:
         if not isinstance(k, BoLamSachYTe):
             return NotImplemented
         return self._cau_hinh == k._cau_hinh
+
+def lam_sach(df: pd.DataFrame) -> pd.DataFrame:
+    """Lam sach va chuan hoa DataFrame benh vien theo tinh chat luy dang.
+
+    Tham so:
+        df: DataFrame dau vao can lam sach.
+
+    Tra ve:
+        DataFrame moi da duoc lam sach, khu trung va chuan hoa kieu du lieu.
+
+    Ngoai le:
+        BangRongError: Neu df dau vao rong.
+    """
+    return BoLamSachYTe().lam_sach(df)
+
+
+def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
+    """Thong ke so luong van de da duoc xu ly giua truoc va sau lam sach.
+
+    Tham so:
+        truoc: DataFrame truoc khi lam sach.
+        sau: DataFrame sau khi lam sach.
+
+    Tra ve:
+        Tu dien co dung 4 khoa: 'gia_tri_thieu', 'ban_ghi_trung', 'kieu_sai', va 'danh_muc_chuan_hoa'.
+
+    Ngoai le:
+        Khong phat sinh ngoai le.
+    """
+    return BoLamSachYTe().thong_ke_lam_sach(truoc, sau)
