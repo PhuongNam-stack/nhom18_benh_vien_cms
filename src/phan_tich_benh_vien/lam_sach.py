@@ -403,3 +403,175 @@ class BoLamSachYTe:
             kq.loc[kq[ma_cho_ed] < 0, ma_cho_ed] = np.nan
 
         return kq
+    def lam_sach(self, df: pd.DataFrame) -> pd.DataFrame:
+        """Lam sach DataFrame benh vien theo quy tac luy dang (idempotent).
+
+        Ham tao ban sao doc lap, khong lam thay doi DataFrame dau vao va khong
+        ghi tep tin ra dia. Goi hai lan lien tiep cho ket qua giong het nhau.
+
+        Tham so:
+            df: DataFrame dau vao can lam sach.
+
+        Tra ve:
+            DataFrame da duoc chuan hoa, khu trung va chuyen doi kieu dung.
+
+        Ngoai le:
+            BangRongError: Neu df dau vao rong.
+        """
+        if df.empty:
+            raise BangRongError("Khong the lam sach DataFrame rong.")
+
+        kq = df.copy(deep=True)
+        chuoi_thieu = self._tap_chuoi_thieu_thuong()
+
+        for cot in kq.columns:
+            if pd.api.types.is_string_dtype(kq[cot]) or pd.api.types.is_object_dtype(kq[cot]):
+                kq[cot] = self._chuan_hoa_cot_chuoi(kq[cot], chuoi_thieu)
+
+        khoa_ghep = self._cau_hinh.khoa_ghep
+        if khoa_ghep in kq.columns:
+            kq = kq.dropna(subset=[khoa_ghep])
+
+        kq = self._chuan_hoa_danh_muc(kq)
+        kq = self._chuan_hoa_kieu_du_lieu(kq)
+
+        if khoa_ghep in kq.columns and "Measure ID" in kq.columns:
+            kq = kq.drop_duplicates(
+                subset=[khoa_ghep, "Measure ID"], keep="first"
+            )
+        else:
+            kq = kq.drop_duplicates(keep="first")
+
+        return kq.reset_index(drop=True)
+
+    def thong_ke_lam_sach(
+        self,
+        truoc: pd.DataFrame,
+        sau: pd.DataFrame,
+    ) -> dict[str, int]:
+        """Thong ke so luong van de da duoc xu ly giua truoc va sau lam sach.
+
+        Tham so:
+            truoc: DataFrame truoc khi lam sach.
+            sau: DataFrame sau khi lam sach.
+
+        Tra ve:
+            Tu dien gom dung 4 khoa so nguyen:
+                - 'gia_tri_thieu'
+                - 'ban_ghi_trung'
+                - 'kieu_sai'
+                - 'danh_muc_chuan_hoa'
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
+        chuoi_thieu = self._tap_chuoi_thieu_thuong()
+        khoa_ghep = self._cau_hinh.khoa_ghep
+        muc_pt = self._cau_hinh.lay_muc("phan_tich")
+        ma_edv = str(muc_pt.get("ma_edv", "EDV"))
+
+        gia_tri_thieu = 0
+        for cot in truoc.columns:
+            series = truoc[cot]
+            so_nan = int(series.isna().sum())
+            so_chuoi_thieu = 0
+            if pd.api.types.is_string_dtype(series) or pd.api.types.is_object_dtype(
+                series
+            ):
+                hop_le = series.dropna().astype(str).str.strip().str.lower()
+                so_chuoi_thieu = int(hop_le.isin(chuoi_thieu).sum())
+            gia_tri_thieu += so_nan + so_chuoi_thieu
+
+        truoc_khop = truoc.copy()
+        so_thieu_khoa = 0
+        if khoa_ghep in truoc_khop.columns:
+            s_khoa = self._chuan_hoa_cot_chuoi(truoc_khop[khoa_ghep], chuoi_thieu)
+            mask_khoa = s_khoa.notna()
+            so_thieu_khoa = int((~mask_khoa).sum())
+            truoc_khop[khoa_ghep] = s_khoa
+            truoc_khop = truoc_khop[mask_khoa]
+
+        if khoa_ghep in truoc_khop.columns and "Measure ID" in truoc_khop.columns:
+            truoc_khop["Measure ID"] = self._chuan_hoa_cot_chuoi(
+                truoc_khop["Measure ID"], chuoi_thieu
+            )
+            truoc_khop = truoc_khop.drop_duplicates(
+                subset=[khoa_ghep, "Measure ID"], keep="first"
+            )
+        else:
+            truoc_khop = truoc_khop.drop_duplicates(keep="first")
+
+        ban_ghi_trung = max(0, len(truoc) - so_thieu_khoa - len(sau))
+
+        kieu_sai = 0
+        danh_muc_chuan_hoa = 0
+
+        if len(truoc_khop) == len(sau) and len(sau) > 0:
+            t_idx = truoc_khop.reset_index(drop=True)
+            s_idx = sau.reset_index(drop=True)
+
+            cot_chung = [c for c in t_idx.columns if c in s_idx.columns]
+            for cot in cot_chung:
+                cot_t = t_idx[cot]
+                cot_s = s_idx[cot]
+                if not (
+                    pd.api.types.is_string_dtype(cot_t)
+                    or pd.api.types.is_object_dtype(cot_t)
+                ):
+                    continue
+
+                t_str = cot_t.astype("object").where(cot_t.notna(), np.nan)
+                mask_khac_nan = t_str.notna()
+                if not mask_khac_nan.any():
+                    continue
+
+                t_clean_raw = t_str[mask_khac_nan].astype(str)
+                mask_khong_sentinel = ~t_clean_raw.str.strip().str.lower().isin(
+                    chuoi_thieu
+                )
+                idx_kiem_tra = t_clean_raw[mask_khong_sentinel].index
+
+                if len(idx_kiem_tra) == 0:
+                    continue
+
+                kieu_thay_doi = pd.api.types.is_numeric_dtype(
+                    cot_s
+                ) or pd.api.types.is_datetime64_any_dtype(cot_s)
+
+                if kieu_thay_doi:
+                    kieu_sai += len(idx_kiem_tra)
+                else:
+                    s_tai_idx = cot_s.loc[idx_kiem_tra]
+                    mask_bi_nan = s_tai_idx.isna()
+                    kieu_sai += int(mask_bi_nan.sum())
+
+                    idx_con_lai = idx_kiem_tra[~mask_bi_nan]
+                    if len(idx_con_lai) > 0:
+                        khac_nhau = (
+                            t_str.loc[idx_con_lai].astype(str)
+                            != cot_s.loc[idx_con_lai].astype(str)
+                        )
+                        danh_muc_chuan_hoa += int(khac_nhau.sum())
+
+            if (
+                "Measure ID" in s_idx.columns
+                and "Score_so" in s_idx.columns
+                and "Score" in t_idx.columns
+                and "Score_so" not in t_idx.columns
+            ):
+                mask_so_score = s_idx["Measure ID"].ne(ma_edv) & t_idx[
+                    "Score"
+                ].notna()
+                t_score_str = t_idx.loc[mask_so_score, "Score"].astype(str)
+                khong_sentinel = ~t_score_str.str.strip().str.lower().isin(
+                    chuoi_thieu
+                )
+                kieu_sai += int(khong_sentinel.sum())
+
+        tap_thong_ke = TapThongKeLamSach(
+            gia_tri_thieu=gia_tri_thieu,
+            ban_ghi_trung=ban_ghi_trung,
+            kieu_sai=kieu_sai,
+            danh_muc_chuan_hoa=danh_muc_chuan_hoa,
+        )
+        return tap_thong_ke.thanh_tu_dien()
