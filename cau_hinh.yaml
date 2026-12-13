@@ -1,0 +1,120 @@
+du_an:
+  nhom: "18"
+  thanh_vien:
+    - "24280085"
+    - "24280084"
+    - "24280097"
+  cau_hoi: "Khi quy mo luu luong khoa cap cuu (EDV) tang tu muc thap (low) len rat cao (very high), thoi gian cho trung vi (OP_18b) tang them bao nhieu phut, va muc tang cung nhu kha nang kiem soat thoi gian cho o cung muc qua tai khac nhau the nao giua cac hinh thuc so huu (Hospital Ownership) va cac loai hinh benh vien (Hospital Type)?"
+  seed: 20262
+
+du_lieu:
+  thu_muc_goc: data/raw
+  tep_chi_so: data/raw/Timely_and_Effective_Care-Hospital.csv
+  tep_benh_vien: data/raw/Hospital_General_Information.csv
+  nguon_du_lieu:
+    - ten: Timely and Effective Care - Hospital
+      loai: csv
+      duong_dan: data/raw/Timely_and_Effective_Care-Hospital.csv
+    - ten: Hospital General Information
+      loai: csv
+      duong_dan: data/raw/Hospital_General_Information.csv
+  thu_muc_trung_gian: data/interim
+  tep_hop_nhat: data/interim/du_lieu_hop_nhat.csv
+  thu_muc_xu_ly: data/processed
+  tep_sach: data/processed/du_lieu_sach.csv
+  tep_ed_benh_vien: data/processed/du_lieu_ed_benh_vien.csv
+  khoa_ghep: Facility ID
+
+dau_ra:
+  thu_muc_ket_qua: ket_qua
+  thu_muc_hinh: ket_qua/hinh
+  thu_muc_bang: ket_qua/bang
+  tep_tom_tat: ket_qua/tom_tat.json
+  tep_nhat_ky: ket_qua/nhat_ky.log
+  dpi_bieu_do: 200
+
+cot_bat_buoc:
+  bang_chi_so:
+    - Facility ID
+    - Condition
+    - Measure ID
+    - Score
+  bang_benh_vien:
+    - Facility ID
+    - Hospital Type
+    - Hospital Ownership
+
+lam_sach:
+  chuoi_thieu:
+    - "Not Available"
+    - "Not Applicable"
+    - "N/A"
+    - "NA"
+    - "None"
+    - "Null"
+    - "--"
+    - ""
+  cot_so:
+    - Sample
+    - Hospital overall rating
+  cot_ngay:
+    - Start Date
+    - End Date
+  cot_danh_muc:
+    - Condition
+    - Measure ID
+    - Hospital Type
+    - Hospital Ownership
+    - Emergency Services
+    - State
+  cot_khong_am:
+    - Sample
+  gia_tri_edv_hop_le:
+    - low
+    - medium
+    - high
+    - very high
+  so_huu_chuan:
+    - Department of Defense
+    - Government - Federal
+    - Government - Hospital District or Authority
+    - Government - Local
+    - Government - State
+    - Physician
+    - Proprietary
+    - Tribal
+    - Voluntary non-profit - Church
+    - Voluntary non-profit - Other
+    - Voluntary non-profit - Private
+  loai_hinh_chuan:
+    - Acute Care - Department of Defense
+    - Acute Care - Veterans Administration
+    - Acute Care Hospitals
+    - Childrens
+    - Critical Access Hospitals
+    - Long-term
+    - Psychiatric
+    - Rural Emergency Hospital
+  nhom_so_huu:
+    Proprietary: "Tu nhan (Proprietary)"
+    Voluntary non-profit - Private: "Phi loi nhuan (Voluntary non-profit)"
+    Voluntary non-profit - Church: "Phi loi nhuan (Voluntary non-profit)"
+    Voluntary non-profit - Other: "Phi loi nhuan (Voluntary non-profit)"
+    Government - Federal: "Cong lap (Government)"
+    Government - Hospital District or Authority: "Cong lap (Government)"
+    Government - Local: "Cong lap (Government)"
+    Government - State: "Cong lap (Government)"
+    Physician: "Khac (Physician/Tribal/DoD)"
+    Tribal: "Khac (Physician/Tribal/DoD)"
+    Department of Defense: "Khac (Physician/Tribal/DoD)"
+
+phan_tich:
+  ma_edv: EDV
+  ma_cho_ed: OP_18b
+  thu_tu_edv:
+    - low
+    - medium
+    - high
+    - very high
+  nguong_cho_cao_phut: 180
+  nguong_mau_toi_thieu: 5
