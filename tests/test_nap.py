@@ -79,3 +79,24 @@ def test_nap_du_lieu_ke_thua_bo_nap_va_dac_biet(tmp_path: Path) -> None:
     assert bo_nap_1 == bo_nap_2
     assert "BoNapBangChiSo" in repr(bo_nap_1)
 
+def test_nap_du_lieu_khu_trung_khoa_phai_khong_nhan_ban_dong(tmp_path: Path) -> None:
+    """Kiem tra left merge khong nhan ban dong du bang phai trung Facility ID."""
+    tep_cs = tmp_path / "Timely_and_Effective_Care-Hospital.csv"
+    tep_bv = tmp_path / "Hospital_General_Information.csv"
+
+    df_cs = _tao_bang_chi_so_mau()
+    df_bv = _tao_bang_benh_vien_mau()
+    df_cs.to_csv(tep_cs, index=False)
+    df_bv.to_csv(tep_bv, index=False)
+
+    bo_hop_nhat = BoHopNhatDuLieu(BoNapBangChiSo(tep_cs),BoNapThongTinBenhVien(tep_bv))
+    df_hop = bo_hop_nhat.hop_nhat()
+
+    assert len(df_hop) == len(df_cs)
+    assert len(bo_hop_nhat) == len(df_cs)
+    assert bo_hop_nhat.so_dong_khong_khop == 1
+    assert "Hospital Ownership" in df_hop.columns
+    assert "Facility Name_x" not in df_hop.columns
+    assert df_hop.loc[df_hop["Facility ID"] == "010003", "Hospital Type"].isna().all()
+    assert "BoHopNhatDuLieu" in repr(bo_hop_nhat)
+
