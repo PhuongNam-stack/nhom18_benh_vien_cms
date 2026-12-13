@@ -152,3 +152,37 @@ def test_nap_du_lieu_mot_tep_csv_don_le(tmp_path: Path) -> None:
     assert len(df_doc) == len(df_mau)
     assert list(df_doc.columns) == list(df_mau.columns)
 
+def test_nap_du_lieu_bang_rong(tmp_path: Path) -> None:
+    """Kiem tra phat sinh BangRongError khi tep CSV khong co dong nao."""
+    tep_rong = tmp_path / "tam.csv"
+    pd.DataFrame(columns=["Facility ID", "Condition", "Measure ID", "Score"]).to_csv(tep_rong, index=False, encoding="utf-8")
+
+    with pytest.raises(BangRongError) as exc_info:
+        nap_du_lieu(tep_rong)
+    assert isinstance(exc_info.value, LoiDuLieuBenhVienError)
+
+
+def test_nap_du_lieu_thieu_cot(tmp_path: Path) -> None:
+    """Kiem tra phat sinh ThieuCotError khi thieu cot bat buoc."""
+    tep_thieu = tmp_path / "tam.csv"
+    pd.DataFrame({"Facility ID": ["010001"], "Score": ["120"]}).to_csv(tep_thieu, index=False, encoding="utf-8")
+
+    with pytest.raises(ThieuCotError):
+        BoNapBangChiSo(tep_thieu).doc_du_lieu()
+
+
+def test_nap_du_lieu_cot_toan_thieu(tmp_path: Path) -> None:
+    """Kiem tra phat sinh CotToanThieuError khi cot bat buoc toan NaN."""
+    tep_nan = tmp_path / "toan_nan.csv"
+    pd.DataFrame(
+        {
+            "Facility ID": ["010001", "010002"],
+            "Condition": ["ED", "ED"],
+            "Measure ID": ["OP_18b", "OP_18b"],
+            "Score": [None, None],
+        }
+    ).to_csv(tep_nan, index=False, encoding="utf-8")
+
+    with pytest.raises(CotToanThieuError):
+        BoNapBangChiSo(tep_nan).doc_du_lieu()
+
