@@ -132,3 +132,13 @@ def test_nap_du_lieu_khu_trung_khoa_phai_khong_nhan_ban_dong(tmp_path: Path) -> 
         with pytest.raises(ThieuCotError):
             ham_kiem_thu(pd.DataFrame({"Facility ID": ["01"]}))
 
+def test_nap_du_lieu_tu_thu_muc_du_lieu_mau() -> None:
+    """Kiem tra nap_du_lieu tu thu muc du_lieu_mau khong can tep trong data/."""
+    cac_tep_truoc = set(THU_MUC_DU_LIEU_MAU.iterdir())
+    df_hop = nap_du_lieu(THU_MUC_DU_LIEU_MAU)
+
+    assert len(df_hop) == 14
+    assert "Hospital Ownership" in df_hop.columns
+    assert "Hospital Type" in df_hop.columns
+    assert set(THU_MUC_DU_LIEU_MAU.iterdir()) == cac_tep_truoc
+
