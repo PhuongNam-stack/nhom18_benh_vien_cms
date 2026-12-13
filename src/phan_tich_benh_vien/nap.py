@@ -315,7 +315,7 @@ class BoHopNhatDuLieu:
         if not thu_muc_path.is_dir():
             raise FileNotFoundError(f"Thu muc du lieu khong ton tai: {thu_muc_path}")
 
-        ch = cau_hinh if cau_hinh is not None else CauHinh.tu_tep.yaml()
+        ch = cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml()
         cot_cfg = ch.lay_muc("cot_bat_buoc")
 
         cot_chi_so = tuple(cot_cfg.get("bang_chi_so", BoNapBangChiSo.COT_MAC_DINH))
