@@ -69,7 +69,7 @@ def _tao_bang_benh_vien_mau() -> pd.DataFrame:
 def test_nap_du_lieu_ke_thua_bo_nap_va_dac_biet(tmp_path: Path) -> None:
     """Kiem tra tinh ke thua BoNapCoSo, __repr__, __eq__ va @property."""
     tep_cs = tmp_path / "tam.csv"
-    _tao_bang_chi_so_mau().to_csv(tep_cs, index=False)
+    _tao_bang_chi_so_mau().to_csv(tep_cs, index=False, encoding = "utf-8")
 
     bo_nap_1 = BoNapBangChiSo(tep_cs)
     bo_nap_2 = BoNapBangChiSo(tep_cs)
@@ -86,10 +86,14 @@ def test_nap_du_lieu_khu_trung_khoa_phai_khong_nhan_ban_dong(tmp_path: Path) -> 
 
     df_cs = _tao_bang_chi_so_mau()
     df_bv = _tao_bang_benh_vien_mau()
-    df_cs.to_csv(tep_cs, index=False)
-    df_bv.to_csv(tep_bv, index=False)
+    df_cs.to_csv(tep_cs, index=False, encoding = "utf-8")
+    df_bv.to_csv(tep_bv, index=False, encoding = "utf-8")
 
     bo_hop_nhat = BoHopNhatDuLieu(BoNapBangChiSo(tep_cs),BoNapThongTinBenhVien(tep_bv))
+
+    assert len(bo_hop_nhat) == 0
+    assert bool(bo_hop_nhat) is True
+    
     df_hop = bo_hop_nhat.hop_nhat()
 
     assert len(df_hop) == len(df_cs)
@@ -100,37 +104,37 @@ def test_nap_du_lieu_khu_trung_khoa_phai_khong_nhan_ban_dong(tmp_path: Path) -> 
     assert df_hop.loc[df_hop["Facility ID"] == "010003", "Hospital Type"].isna().all()
     assert "BoHopNhatDuLieu" in repr(bo_hop_nhat)
 
-    def test_bo_nap_co_so_truu_tuong_va_cau_hinh_dac_biet(tmp_path: Path) -> None:
-        """Kiem tra BoNapCoSo khong the khoi tao truc tiep, @kiem_cot va CauHinh."""
-        tep = tmp_path / "tam.csv"
-        tep.write_text("Facility ID\n01\n", encoding="utf-8")
+def test_bo_nap_co_so_truu_tuong_va_cau_hinh_dac_biet(tmp_path: Path) -> None:
+    """Kiem tra BoNapCoSo khong the khoi tao truc tiep, @kiem_cot va CauHinh."""
+    tep = tmp_path / "tam.csv"
+    tep.write_text("Facility ID\n01\n", encoding="utf-8")
 
-        with pytest.raises(TypeError):
-            BoNapCoSo(tep) 
+    with pytest.raises(TypeError):
+        BoNapCoSo(tep) 
 
-        ch = CauHinh.tu_tep_yaml()
-        assert "phan_tich" in ch
-        assert ch["phan_tich"]["ma_edv"] == "EDV"
-        assert ch.nguong_cho_cao_phut == 180.0
-        assert ch.nguong_mau_toi_thieu >= 1
-        assert "CauHinh(" in repr(ch)
-        assert ch != "khong_phai_cau_hinh"
+    ch = CauHinh.tu_tep_yaml()
+    assert "phan_tich" in ch
+    assert ch["phan_tich"]["ma_edv"] == "EDV"
+    assert ch.nguong_cho_cao_phut == 180.0
+    assert ch.nguong_mau_toi_thieu >= 1
+    assert "CauHinh(" in repr(ch)
+    assert ch != "khong_phai_cau_hinh"
 
-        with pytest.raises(KeyError):
-            _ = ch["khoa_khong_ton_tai"]
+    with pytest.raises(KeyError):
+        _ = ch["khoa_khong_ton_tai"]
 
-        with pytest.raises(LoiCauHinhError):
-            CauHinh({})
+    with pytest.raises(LoiCauHinhError):
+        CauHinh({})
 
-        @kiem_cot("Facility ID", "Score")
-        def ham_kiem_thu(df: pd.DataFrame) -> int:
-            """Docstring goc."""
-            return len(df)
+    @kiem_cot("Facility ID", "Score")
+    def ham_kiem_thu(df: pd.DataFrame) -> int:
+        """Docstring goc."""
+        return len(df)
 
-        assert ham_kiem_thu.__name__ == "ham_kiem_thu"
-        assert ham_kiem_thu(pd.DataFrame({"Facility ID": ["01"], "Score": ["120"]})) == 1
-        with pytest.raises(ThieuCotError):
-            ham_kiem_thu(pd.DataFrame({"Facility ID": ["01"]}))
+    assert ham_kiem_thu.__name__ == "ham_kiem_thu"
+    assert ham_kiem_thu(pd.DataFrame({"Facility ID": ["01"], "Score": ["120"]})) == 1
+    with pytest.raises(ThieuCotError):
+        ham_kiem_thu(pd.DataFrame({"Facility ID": ["01"]}))
 
 def test_nap_du_lieu_tu_thu_muc_du_lieu_mau() -> None:
     """Kiem tra nap_du_lieu tu thu muc du_lieu_mau khong can tep trong data/."""
