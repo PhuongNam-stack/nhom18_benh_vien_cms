@@ -68,7 +68,7 @@ def _tao_bang_benh_vien_mau() -> pd.DataFrame:
 
 def test_nap_du_lieu_ke_thua_bo_nap_va_dac_biet(tmp_path: Path) -> None:
     """Kiem tra tinh ke thua BoNapCoSo, __repr__, __eq__ va @property."""
-    tep_cs = tmp_path / "chi_so.csv"
+    tep_cs = tmp_path / "tam.csv"
     _tao_bang_chi_so_mau().to_csv(tep_cs, index=False)
 
     bo_nap_1 = BoNapBangChiSo(tep_cs)
@@ -141,4 +141,14 @@ def test_nap_du_lieu_tu_thu_muc_du_lieu_mau() -> None:
     assert "Hospital Ownership" in df_hop.columns
     assert "Hospital Type" in df_hop.columns
     assert set(THU_MUC_DU_LIEU_MAU.iterdir()) == cac_tep_truoc
+
+def test_nap_du_lieu_mot_tep_csv_don_le(tmp_path: Path) -> None:
+    """Kiem tra nap_du_lieu hoat dong voi 1 tep CSV don le."""
+    tep = tmp_path / "tam.csv"
+    df_mau = _tao_bang_chi_so_mau()
+    df_mau.to_csv(tep, index=False, encoding="utf-8")
+
+    df_doc = nap_du_lieu(tep)
+    assert len(df_doc) == len(df_mau)
+    assert list(df_doc.columns) == list(df_mau.columns)
 
