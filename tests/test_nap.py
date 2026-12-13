@@ -66,3 +66,16 @@ def _tao_bang_benh_vien_mau() -> pd.DataFrame:
         }
     )
 
+def test_nap_du_lieu_ke_thua_bo_nap_va_dac_biet(tmp_path: Path) -> None:
+    """Kiem tra tinh ke thua BoNapCoSo, __repr__, __eq__ va @property."""
+    tep_cs = tmp_path / "chi_so.csv"
+    _tao_bang_chi_so_mau().to_csv(tep_cs, index=False)
+
+    bo_nap_1 = BoNapBangChiSo(tep_cs)
+    bo_nap_2 = BoNapBangChiSo(tep_cs)
+
+    assert isinstance(bo_nap_1, BoNapCoSo)
+    assert bo_nap_1.duong_dan == tep_cs
+    assert bo_nap_1 == bo_nap_2
+    assert "BoNapBangChiSo" in repr(bo_nap_1)
+
