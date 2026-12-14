@@ -203,7 +203,7 @@ class BoLamSachYTe:
         Ngoai le:
             FileNotFoundError: Neu khong tim thay tep cau hinh.yaml mac dinh."""
 
-        self._cau_hinh: CauHinh = (cau_hinh if cau_hinh is not None else CauHinh.tu_tep.yaml())
+        self._cau_hinh: CauHinh = (cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml())
 
     @property 
     def cau_hinh(self) -> CauHinh:
@@ -266,7 +266,7 @@ class BoLamSachYTe:
 
         muc = self._cau_hinh.lay_muc("lam_sach")
         danh_sach = muc.get(ten_khoa, [])
-        return {str(self.chuan_khoang_trang(gt)).lower(): str(gt) for gt in danh_sach}
+        return {str(self.chuan_hoa_khoang_trang(gt)).lower(): str(gt) for gt in danh_sach}
 
     @staticmethod
     def _chuan_hoa_cot_chuoi(
