@@ -41,3 +41,50 @@ class BoVeBieuDo:
         fig.savefig(duong_dan, dpi=max(150, dpi), bbox_inches="tight")
         plt.close(fig)
         return duong_dan
+
+    @staticmethod
+    def _lay_bang(df: pd.DataFrame, edv: str, cho: str, kg: str) -> pd.DataFrame:
+        """Trích xuất bảng ghép quy mô lưu lượng và thời gian chờ từ bảng dữ liệu."""
+        if "Measure ID" in df.columns and "Score" in df.columns:
+            ed_df = df[df["Measure ID"].astype(str) == edv][[kg, "Score"]].rename(
+                columns={"Score": edv}
+            )
+            col = "Score_so" if "Score_so" in df.columns else "Score"
+            cho_df = df[df["Measure ID"].astype(str) == cho][[kg, col]].rename(
+                columns={col: cho}
+            )
+            return ed_df.merge(cho_df, on=kg, how="inner")
+
+        if {edv, cho}.issubset(df.columns):
+            return df[[kg, edv, cho]].copy()
+
+        return pd.DataFrame()
+
+    @classmethod
+    def _chuan_bi_bang_ed(
+        cls,
+        df: pd.DataFrame,
+        edv: str,
+        cho: str,
+        thu_tu: list[str],
+        kg: str,
+    ) -> pd.DataFrame:
+        """Làm sạch kiểu dữ liệu, lọc nhóm lưu lượng hợp lệ và ghép thuộc tính bệnh viện."""
+        if df.empty:
+            return pd.DataFrame()
+
+        bang = cls._lay_bang(df, edv, cho, kg)
+        if bang.empty:
+            return pd.DataFrame()
+
+        bang[edv] = bang[edv].astype(str).str.strip()
+        bang[cho] = pd.to_numeric(bang[cho], errors="coerce")
+        bang = bang.dropna(subset=[edv, cho]).loc[lambda d: d[edv].isin(thu_tu)]
+
+        phu_cols = [
+            c for c in ("Hospital Type", "Hospital Ownership", "State") if c in df.columns
+        ]
+        if not bang.empty and phu_cols:
+            bang = bang.merge(df[[kg, *phu_cols]].drop_duplicates(kg), on=kg, how="left")
+
+        return bang
