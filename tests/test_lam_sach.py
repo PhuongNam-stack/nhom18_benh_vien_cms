@@ -135,3 +135,21 @@ def test_thong_ke_lam_sach_bat_bien_tren_du_lieu_mau() -> None:
         "kieu_sai": 53,
         "danh_muc_chuan_hoa": 23,
     }
+
+def test_thong_ke_lam_sach_tren_du_lieu_da_sach() -> None:
+    """Kiem tra ca bien thong_ke_lam_sach khi dau vao da duoc lam sach."""
+    df_sach = lam_sach(nap_du_lieu(THU_MUC_DU_LIEU_MAU))
+    df_sach_lan_2 = lam_sach(df_sach)
+    thong_ke = thong_ke_lam_sach(df_sach, df_sach_lan_2)
+
+    assert set(thong_ke.keys()) == {
+        "gia_tri_thieu",
+        "ban_ghi_trung",
+        "kieu_sai",
+        "danh_muc_chuan_hoa",
+    }
+    assert thong_ke["ban_ghi_trung"] == 0
+    assert thong_ke["kieu_sai"] == 0
+    assert thong_ke["danh_muc_chuan_hoa"] == 0
+
+    
