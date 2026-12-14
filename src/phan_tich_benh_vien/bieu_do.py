@@ -34,3 +34,10 @@ class BoVeBieuDo:
         """Thiết lập theme Seaborn và viền trục mặc định cho biểu đồ."""
         sns.set_theme(style="whitegrid", context="notebook")
         plt.rcParams["axes.edgecolor"] = "#CCCCCC"
+
+    @staticmethod
+    def _luu_hinh(fig: plt.Figure, duong_dan: Path, dpi: int) -> Path:
+        """Lưu figure ra file PNG với DPI tối thiểu 150 và giải phóng bộ nhớ."""
+        fig.savefig(duong_dan, dpi=max(150, dpi), bbox_inches="tight")
+        plt.close(fig)
+        return duong_dan
