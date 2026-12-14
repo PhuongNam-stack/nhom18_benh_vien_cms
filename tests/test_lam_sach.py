@@ -87,3 +87,38 @@ def test_lam_sach_khong_lam_doi_df_goc_va_luy_dang() -> None:
 
     pd.testing.assert_frame_equal(df_goc, ban_sao_goc)
     pd.testing.assert_frame_equal(df_sach_1, df_sach_2)
+
+def test_lam_sach_xu_ly_thieu_trung_kieu_va_danh_muc() -> None:
+    """Kiem tra tung buoc chuan hoa gia tri thieu, trung, kieu va danh muc."""
+    df_sach = lam_sach(_tao_du_lieu_ban_mau())
+
+    assert len(df_sach) == 4
+    assert "Not Available" not in df_sach["Facility ID"].tolist()
+
+    dong_edv_1 = df_sach[
+        (df_sach["Facility ID"] == "010001") & (df_sach["Measure ID"] == "EDV")
+    ].iloc[0]
+    assert dong_edv_1["Score"] == "very high"
+    assert dong_edv_1["State"] == "AL"
+    assert dong_edv_1["Hospital Type"] == "Acute Care Hospitals"
+    assert dong_edv_1["Hospital Ownership"] == "Proprietary"
+    assert dong_edv_1["Emergency Services"] == "Yes"
+    assert dong_edv_1["ZIP Code"] == "35233"
+
+    dong_edv_2 = df_sach[
+        (df_sach["Facility ID"] == "010002") & (df_sach["Measure ID"] == "EDV")
+    ].iloc[0]
+    assert dong_edv_2["ZIP Code"] == "00601"
+    assert dong_edv_2["Hospital Type"] == "Critical Access Hospitals"
+    assert pd.isna(dong_edv_2["Sample"])
+    assert pd.isna(dong_edv_2["Hospital overall rating"])
+
+    dong_cho_3 = df_sach[
+        (df_sach["Facility ID"] == "010003") & (df_sach["Measure ID"] == "OP_18b")
+    ].iloc[0]
+    assert pd.isna(dong_cho_3["Score"])
+    assert pd.isna(dong_cho_3["Score_so"])
+    assert pd.isna(dong_cho_3["Sample"])
+    assert pd.isna(dong_cho_3["Hospital overall rating"])
+    assert dong_cho_3["Hospital Ownership"] == "Government - Local"
+    assert pd.api.types.is_datetime64_any_dtype(df_sach["Start Date"])
