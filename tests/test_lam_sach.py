@@ -152,4 +152,8 @@ def test_thong_ke_lam_sach_tren_du_lieu_da_sach() -> None:
     assert thong_ke["kieu_sai"] == 0
     assert thong_ke["danh_muc_chuan_hoa"] == 0
 
-    
+def test_lam_sach_bang_rong() -> None:
+    """Kiem tra lam_sach nem BangRongError neu DataFrame rong."""
+    with pytest.raises(BangRongError):
+        lam_sach(pd.DataFrame())
+
