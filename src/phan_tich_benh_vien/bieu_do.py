@@ -111,3 +111,24 @@ class BoVeBieuDo:
                     }
                 )
         return pd.DataFrame(rows)
+
+    def _ve_bieu_do_tong_quan_edv(
+        self, bang: pd.DataFrame, cho: str, edv: str, co_mat: list[str],
+        nguong: float, thu_muc: Path, dpi: int,
+    ) -> Path:
+        """Vẽ biểu đồ hộp phân bố thời gian chờ kèm đường nối trung vị và ngưỡng."""
+        fig, ax = plt.subplots(figsize=(10.5, 6.2))
+        vals = [bang.loc[bang[edv] == m, cho].to_numpy(dtype="float64") for m in co_mat]
+        bp = ax.boxplot(vals, positions=range(len(co_mat)), widths=0.52, patch_artist=True)
+        for box, mau in zip(bp["boxes"], sns.color_palette("YlOrRd", n_colors=max(1, len(co_mat)))):
+            box.set_facecolor(mau)
+        y_max = float(bang[cho].max())
+        ax.set_ylim(0, max(y_max * 1.32, nguong * 1.18, 10.0))
+        ax.axhline(nguong, color="#2B6CB0", linestyle="--", label=f"Ngưỡng chờ cao ({nguong:.0f} phút)")
+        ax.set_xticks(range(len(co_mat)))
+        ax.set_xticklabels(co_mat)
+        ax.set_xlabel("Nhóm quy mô lưu lượng bệnh nhân", fontsize=10.5)
+        ax.set_ylabel("Thời gian chờ (phút)", fontsize=10.5)
+        ax.set_title("Phân bố thời gian chờ cấp cứu theo quy mô lưu lượng", fontsize=13, fontweight="bold")
+        ax.legend(loc="lower right", fontsize=8.5)
+        return self._luu_hinh(fig, thu_muc / "01_thoi_gian_cho_theo_edv.png", dpi)
