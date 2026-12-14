@@ -144,7 +144,7 @@ class BoVeBieuDo:
             ax = axes[0][i]
             sub = bang[loai == l]
             vals = [sub.loc[sub[edv] == m, cho].to_numpy(dtype="float64") for m in co_mat]
-            bp = ax.boxplot(vals, labels=co_mat, patch_artist=True)
+            bp = ax.boxplot(vals, tick_labels=co_mat, patch_artist=True)
             for p in bp["boxes"]:
                 p.set_facecolor("#c6dbef")
                 p.set_edgecolor("#08519c")
@@ -159,8 +159,9 @@ class BoVeBieuDo:
         kg: str, thu_muc: Path, dpi: int,
     ) -> Path:
         """Vẽ bản đồ nhiệt trung vị thời gian chờ theo hình thức sở hữu và lưu lượng."""
-        col_sh = "Hospital Ownership" if "Hospital Ownership" in bang.columns else edv
-        tk = self._tong_hop_nhom(bang, [col_sh, edv], cho, kg)
+        col_sh = "Hospital Ownership" if "Hospital Ownership" in bang.columns else "_so_huu"
+        du_lieu = bang.assign(**{col_sh: "Kh?ng r?"}) if col_sh == "_so_huu" else bang
+        tk = self._tong_hop_nhom(du_lieu, [col_sh, edv], cho, kg)
         piv = tk.pivot(index=col_sh, columns=edv, values="trung_vi") if not tk.empty else pd.DataFrame()
         cols = [c for c in co_mat if not piv.empty and c in piv.columns]
         fig, ax = plt.subplots(figsize=(8.8, 6.2))
