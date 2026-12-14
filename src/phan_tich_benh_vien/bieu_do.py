@@ -153,3 +153,20 @@ class BoVeBieuDo:
         fig.suptitle("Thời gian chờ cấp cứu theo loại hình bệnh viện và quy mô lưu lượng", fontsize=13, fontweight="bold", y=1.02)
         fig.tight_layout()
         return self._luu_hinh(fig, thu_muc / "02_faceted_boxplot_loai_hinh_edv.png", dpi)
+
+    def _ve_heatmap_trung_vi_so_huu(
+        self, bang: pd.DataFrame, cho: str, edv: str, co_mat: list[str],
+        kg: str, thu_muc: Path, dpi: int,
+    ) -> Path:
+        """Vẽ bản đồ nhiệt trung vị thời gian chờ theo hình thức sở hữu và lưu lượng."""
+        col_sh = "Hospital Ownership" if "Hospital Ownership" in bang.columns else edv
+        tk = self._tong_hop_nhom(bang, [col_sh, edv], cho, kg)
+        piv = tk.pivot(index=col_sh, columns=edv, values="trung_vi") if not tk.empty else pd.DataFrame()
+        cols = [c for c in co_mat if not piv.empty and c in piv.columns]
+        fig, ax = plt.subplots(figsize=(8.8, 6.2))
+        if cols:
+            sns.heatmap(piv[cols], annot=True, fmt=".1f", cmap="YlOrRd", ax=ax)
+        ax.set_xlabel("Nhóm quy mô lưu lượng bệnh nhân", fontsize=10.5)
+        ax.set_ylabel("Hình thức sở hữu bệnh viện", fontsize=10.5)
+        ax.set_title("Trung vị thời gian chờ cấp cứu theo hình thức sở hữu và quy mô lưu lượng", fontsize=12.5, fontweight="bold")
+        return self._luu_hinh(fig, thu_muc / "03_heatmap_trung_vi_so_huu_edv.png", dpi)
