@@ -199,3 +199,26 @@ class BoVeBieuDo:
         ax.set_title("Chênh lệch trung vị thời gian chờ cấp cứu giữa hai nhóm lưu lượng theo khu vực", fontsize=12.5, fontweight="bold")
         ax.legend(loc="lower right")
         return self._luu_hinh(fig, thu_muc / "04_dumbbell_chenh_lech_edv_theo_state.png", dpi)
+
+    def ve_bieu_do(self, df: pd.DataFrame, thu_muc_dau_ra: Path | str = "kq") -> list[Path]:
+        """Kiểm tra đầu vào, chuẩn bị dữ liệu và xuất đủ 4 biểu đồ PNG."""
+        if df is None or df.empty:
+            raise BangRongError("Bảng dữ liệu vẽ biểu đồ đang rỗng.")
+        self._thiet_lap_phong_cach()
+        muc_pt = self._cau_hinh.lay_muc("phan_tich")
+        edv = str(muc_pt.get("ma_edv", "EDV"))
+        cho = str(muc_pt.get("ma_cho_ed", "OP_18b"))
+        kg = str(self._cau_hinh.khoa_ghep)
+        thu_tu = list(self._cau_hinh.thu_tu_edv)
+        bang = self._chuan_bi_bang_ed(df, edv, cho, thu_tu, kg)
+        co_mat = [m for m in thu_tu if m in set(bang[edv].unique())] if not bang.empty else []
+        thu_muc = Path(thu_muc_dau_ra)
+        thu_muc.mkdir(parents=True, exist_ok=True)
+        dpi = int(self._cau_hinh.dpi_bieu_do)
+        nguong = float(self._cau_hinh.nguong_cho_cao_phut)
+        return [
+            self._ve_bieu_do_tong_quan_edv(bang, cho, edv, co_mat, nguong, thu_muc, dpi),
+            self._ve_faceted_boxplot_loai_hinh(bang, cho, edv, co_mat, thu_muc, dpi),
+            self._ve_heatmap_trung_vi_so_huu(bang, cho, edv, co_mat, kg, thu_muc, dpi),
+            self._ve_dumbbell_chenh_lech_state(bang, cho, edv, co_mat, kg, thu_muc, dpi),
+        ]
