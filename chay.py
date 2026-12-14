@@ -3,9 +3,11 @@
 from __future__ import annotations
 
 import argparse
+import json
 import logging
 import sys
 import time
+from datetime import datetime
 from pathlib import Path
 
 import pandas as pd
@@ -18,6 +20,7 @@ if str(THU_MUC_SRC) not in sys.path:
 from phan_tich_benh_vien.bieu_do import BoVeBieuDo  # noqa: E402
 from phan_tich_benh_vien.cau_hinh import CauHinh  # noqa: E402
 from phan_tich_benh_vien.lam_sach import BoLamSachYTe  # noqa: E402
+from phan_tich_benh_vien.nap import BoHopNhatDuLieu  # noqa: E402
 from phan_tich_benh_vien.phan_tich import PhanTichBenhVien  # noqa: E402
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
@@ -138,6 +141,120 @@ class QuyTrinhDuAn:
     def cau_hinh(self) -> CauHinh:
         """Tra ve doi tuong CauHinh dang dieu phoi."""
         return self._cau_hinh
+
+    def chay_nap(self) -> pd.DataFrame:
+        """Thuc thi giai doan nap va hop nhat du lieu tho.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            DataFrame da hop nhat tu 2 nguon CSV va luu xuong data/interim/.
+
+        Ngoai le:
+            FileNotFoundError, LoiDuLieuBenhVienError: Neu nguon khong hop le.
+        """
+        bat_dau = datetime.now().isoformat(timespec="seconds")
+        muc_dl = self._cau_hinh.lay_muc("du_lieu")
+        thu_muc_goc = self._cau_hinh.giai_quyet_duong_dan(
+            muc_dl.get("thu_muc_goc", "data/raw")
+        )
+        tep_hop_nhat = self._cau_hinh.giai_quyet_duong_dan(
+            muc_dl.get("tep_hop_nhat", "data/interim/du_lieu_hop_nhat.csv")
+        )
+
+        bo_hop_nhat = BoHopNhatDuLieu.tu_thu_muc(thu_muc_goc, cau_hinh=self._cau_hinh)
+        df_tho = bo_hop_nhat.hop_nhat()
+        tep_hop_nhat.parent.mkdir(parents=True, exist_ok=True)
+        df_tho.to_csv(tep_hop_nhat, index=False)
+
+        self._logger.info(
+            "[nap] bat_dau=%s | dong_vao=%d | dong_ra=%d | dong_bi_loai=0 | "
+            "khong_khop=%d | ly_do=left merge theo '%s' da khu trung khoa phai",
+            bat_dau,
+            len(df_tho),
+            len(df_tho),
+            bo_hop_nhat.so_dong_khong_khop,
+            self._cau_hinh.khoa_ghep,
+        )
+        sys.stdout.write("[xong] nap\n")
+        return df_tho
+
+    def chay_lam_sach(
+        self,
+        df_tho: pd.DataFrame | None = None,
+    ) -> tuple[pd.DataFrame, dict[str, int], int]:
+        """Thuc thi giai doan lam sach du lieu va thong ke khuyet tat.
+
+        Tham so:
+            df_tho: DataFrame tho truyen truc tiep; neu None se doc tu tep interim.
+
+        Tra ve:
+            Bo ba (df_sach, thong_ke_lam_sach, so_dong_tho).
+
+        Ngoai le:
+            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
+        """
+        bat_dau = datetime.now().isoformat(timespec="seconds")
+        muc_dl = self._cau_hinh.lay_muc("du_lieu")
+        tep_hop_nhat = self._cau_hinh.giai_quyet_duong_dan(
+            muc_dl.get("tep_hop_nhat", "data/interim/du_lieu_hop_nhat.csv")
+        )
+        tep_sach = self._cau_hinh.giai_quyet_duong_dan(
+            muc_dl.get("tep_sach", "data/processed/du_lieu_sach.csv")
+        )
+        tep_ed = self._cau_hinh.giai_quyet_duong_dan(
+            muc_dl.get("tep_ed_benh_vien", "data/processed/du_lieu_ed_benh_vien.csv")
+        )
+
+        if df_tho is None:
+            if not tep_hop_nhat.is_file():
+                raise FileNotFoundError(
+                    f"Khong tim thay tep trung gian '{tep_hop_nhat}'. "
+                    "Hay chay --giai-doan nap truoc."
+                )
+            df_tho = pd.read_csv(tep_hop_nhat, dtype=str, keep_default_na=True)
+
+        df_sach = self._bo_lam_sach.lam_sach(df_tho)
+        thong_ke_ls = self._bo_lam_sach.thong_ke_lam_sach(df_tho, df_sach)
+
+        tep_sach.parent.mkdir(parents=True, exist_ok=True)
+        df_sach.to_csv(tep_sach, index=False)
+
+        tep_tk_ls = tep_hop_nhat.parent / "thong_ke_lam_sach.json"
+        tep_tk_ls.parent.mkdir(parents=True, exist_ok=True)
+        with tep_tk_ls.open("w", encoding="utf-8") as tep_tk:
+            json.dump(
+                {"so_dong_tho": len(df_tho), "thong_ke_lam_sach": thong_ke_ls},
+                tep_tk,
+                ensure_ascii=False,
+            )
+
+        muc_pt = self._cau_hinh.lay_muc("phan_tich")
+        muc_ls = self._cau_hinh.lay_muc("lam_sach")
+        anh_xa_nhom = muc_ls.get("nhom_so_huu", {})
+        bang_ed = self._bo_phan_tich.chuan_bi_bang_ed(
+            df_sach,
+            ma_edv=str(muc_pt.get("ma_edv", "EDV")),
+            ma_cho_ed=str(muc_pt.get("ma_cho_ed", "OP_18b")),
+            thu_tu_edv=self._cau_hinh.thu_tu_edv,
+            khoa_ghep=self._cau_hinh.khoa_ghep,
+            anh_xa_nhom_so_huu=anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None,
+        )
+        bang_ed.to_csv(tep_ed, index=False)
+
+        so_bi_loai = max(0, len(df_tho) - len(df_sach))
+        self._logger.info(
+            "[lam-sach] bat_dau=%s | dong_vao=%d | dong_ra=%d | dong_bi_loai=%d | "
+            "ly_do=thieu khoa chinh hoac trung (Facility ID, Measure ID); thong_ke=%s",
+            bat_dau,
+            len(df_tho),
+            len(df_sach),
+            so_bi_loai,
+            thong_ke_ls,
+        )
+        sys.stdout.write("[xong] lam-sach\n")
+        return df_sach, thong_ke_ls, len(df_tho)
 
     def _doc_df_sach_tu_tep(self) -> pd.DataFrame:
         """Doc tep du_lieu_sach.csv da luu tu giai doan lam sach."""
