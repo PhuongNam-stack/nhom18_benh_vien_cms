@@ -170,3 +170,32 @@ class BoVeBieuDo:
         ax.set_ylabel("Hình thức sở hữu bệnh viện", fontsize=10.5)
         ax.set_title("Trung vị thời gian chờ cấp cứu theo hình thức sở hữu và quy mô lưu lượng", fontsize=12.5, fontweight="bold")
         return self._luu_hinh(fig, thu_muc / "03_heatmap_trung_vi_so_huu_edv.png", dpi)
+
+    def _ve_dumbbell_chenh_lech_state(
+        self, bang: pd.DataFrame, cho: str, edv: str, co_mat: list[str],
+        kg: str, thu_muc: Path, dpi: int,
+    ) -> Path:
+        """Vẽ chênh lệch trung vị thời gian chờ giữa hai nhóm lưu lượng theo khu vực."""
+        fig, ax = plt.subplots(figsize=(10.5, 6.8))
+        if "State" in bang.columns and len(co_mat) >= 2:
+            thap, cao = co_mat[0], co_mat[-1]
+            tk = self._tong_hop_nhom(bang, ["State", edv], cho, kg)
+            piv = tk.pivot(index="State", columns=edv, values="trung_vi") if not tk.empty else pd.DataFrame()
+            if {thap, cao}.issubset(piv.columns):
+                ss = piv[[thap, cao]].dropna().assign(diff=lambda d: d[cao] - d[thap])
+                top_idx = ss["diff"].abs().sort_values(ascending=False).head(15).index
+                ss = ss.reindex(top_idx).iloc[::-1]
+                ys = np.arange(len(ss))
+                for y, (_, r) in enumerate(ss.iterrows()):
+                    mau = "#C53030" if r["diff"] >= 0 else "#2B6CB0"
+                    ax.plot([r[thap], r[cao]], [y, y], color=mau, linewidth=2.4)
+                    ax.text(max(r[thap], r[cao]) + 4.0, y, f"{r['diff']:+.1f}p", va="center", color=mau)
+                ax.scatter(ss[thap], ys, color="#3182BD", label=f"Lưu lượng {thap}")
+                ax.scatter(ss[cao], ys, color="#D53E4F", label=f"Lưu lượng {cao}")
+                ax.set_yticks(ys)
+                ax.set_yticklabels(ss.index.astype(str))
+        ax.set_xlabel("Thời gian chờ trung vị (phút)", fontsize=10.5)
+        ax.set_ylabel("Khu vực / Tiểu bang", fontsize=10.5)
+        ax.set_title("Chênh lệch trung vị thời gian chờ cấp cứu giữa hai nhóm lưu lượng theo khu vực", fontsize=12.5, fontweight="bold")
+        ax.legend(loc="lower right")
+        return self._luu_hinh(fig, thu_muc / "04_dumbbell_chenh_lech_edv_theo_state.png", dpi)
