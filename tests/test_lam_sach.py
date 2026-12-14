@@ -157,3 +157,25 @@ def test_lam_sach_bang_rong() -> None:
     with pytest.raises(BangRongError):
         lam_sach(pd.DataFrame())
 
+def test_lam_sach_bang_rong_nhieu_dang_va_so_sanh() -> None:
+    """Kiem tra __repr__, __eq__ va lam sach voi bang dinh dang rong."""
+    ch = CauHinh.tu_tep_yaml()
+    b1 = BoLamSachYTe(ch)
+    b2 = BoLamSachYTe(ch)
+    assert b1 == b2
+    assert "BoLamSachYTe" in repr(b1)
+
+    df_rong = pd.DataFrame(
+        {
+            "Facility ID": ["100001", "100002"],
+            "EDV": ["  HIGH ", "Not Available"],
+            "OP_18b": ["180", "-5"],
+            "Hospital Ownership": ["Proprietary", "Tribal"],
+            "Hospital Type": ["Acute Care Hospitals", "Critical Access Hospitals"],
+        }
+    )
+    sach = b1.lam_sach(df_rong)
+    assert sach.loc[0, "EDV"] == "high"
+    assert sach.loc[0, "OP_18b"] == 180.0
+    assert pd.isna(sach.loc[1, "EDV"])
+    assert pd.isna(sach.loc[1, "OP_18b"])
