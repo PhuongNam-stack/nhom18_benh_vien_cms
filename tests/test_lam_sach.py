@@ -179,3 +179,32 @@ def test_lam_sach_bang_rong_nhieu_dang_va_so_sanh() -> None:
     assert sach.loc[0, "OP_18b"] == 180.0
     assert pd.isna(sach.loc[1, "EDV"])
     assert pd.isna(sach.loc[1, "OP_18b"])
+
+def test_tap_thong_ke_lam_sach_va_so_quy_tac() -> None:
+    """Kiem tra phuong thuc dac biet cua TapThongKeLamSach va so_quy_tac_danh_muc."""
+    tk1 = TapThongKeLamSach(
+        gia_tri_thieu=9,
+        ban_ghi_trung=1,
+        kieu_sai=53,
+        danh_muc_chuan_hoa=23,
+    )
+    tk2 = TapThongKeLamSach(9, 1, 53, 23)
+    tk3 = TapThongKeLamSach(0, 0, 0, 0)
+
+    assert len(tk1) == 86
+    assert tk1 == tk2
+    assert tk1 != tk3
+    assert tk1 != "khong_phai_tap_thong_ke"
+    assert repr(tk1).startswith("TapThongKeLamSach(")
+    assert tk1.thanh_tu_dien() == {
+        "gia_tri_thieu": 9,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 53,
+        "danh_muc_chuan_hoa": 23,
+    }
+
+    with pytest.raises(ValueError):
+        TapThongKeLamSach(-1, 0, 0, 0)
+
+    bo_ls = BoLamSachYTe(CauHinh.tu_tep_yaml())
+    assert bo_ls.so_quy_tac_danh_muc > 0
