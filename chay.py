@@ -19,12 +19,12 @@ THU_MUC_SRC = GOC_DU_AN / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-from phan_tich_benh_vien.bieu_do import BoVeBieuDo  # noqa: E402
+#from phan_tich_benh_vien.bieu_do import BoVeBieuDo  # noqa: E402
 from phan_tich_benh_vien.cau_hinh import CauHinh  # noqa: E402
 from phan_tich_benh_vien.lam_sach import BoLamSachYTe  # noqa: E402
 from phan_tich_benh_vien.lop_co_so import LoiDuLieuBenhVienError  # noqa: E402
 from phan_tich_benh_vien.nap import BoHopNhatDuLieu  # noqa: E402
-from phan_tich_benh_vien.phan_tich import PhanTichBenhVien  # noqa: E402
+#from phan_tich_benh_vien.phan_tich import PhanTichBenhVien  # noqa: E402
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -125,8 +125,8 @@ class QuyTrinhDuAn:
         """
         self._cau_hinh: CauHinh = cau_hinh
         self._bo_lam_sach: BoLamSachYTe = BoLamSachYTe(cau_hinh)
-        self._bo_phan_tich: PhanTichBenhVien = PhanTichBenhVien(cau_hinh)
-        self._bo_ve: BoVeBieuDo = BoVeBieuDo(cau_hinh)
+        self._bo_phan_tich = None
+        self._bo_ve = None
         self._goc_du_an: Path = (
             goc_du_an if goc_du_an is not None else cau_hinh.giai_quyet_duong_dan(".")
         )
@@ -232,19 +232,19 @@ class QuyTrinhDuAn:
                 tep_tk,
                 ensure_ascii=False,
             )
-
-        muc_pt = self._cau_hinh.lay_muc("phan_tich")
-        muc_ls = self._cau_hinh.lay_muc("lam_sach")
-        anh_xa_nhom = muc_ls.get("nhom_so_huu", {})
-        bang_ed = self._bo_phan_tich.chuan_bi_bang_ed(
-            df_sach,
-            ma_edv=str(muc_pt.get("ma_edv", "EDV")),
-            ma_cho_ed=str(muc_pt.get("ma_cho_ed", "OP_18b")),
-            thu_tu_edv=self._cau_hinh.thu_tu_edv,
-            khoa_ghep=self._cau_hinh.khoa_ghep,
-            anh_xa_nhom_so_huu=anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None,
-        )
-        bang_ed.to_csv(tep_ed, index=False)
+        if self._bo_phan_tich is not None:
+            muc_pt = self._cau_hinh.lay_muc("phan_tich")
+            muc_ls = self._cau_hinh.lay_muc("lam_sach")
+            anh_xa_nhom = muc_ls.get("nhom_so_huu", {})
+            bang_ed = self._bo_phan_tich.chuan_bi_bang_ed(
+                df_sach,
+                ma_edv=str(muc_pt.get("ma_edv", "EDV")),
+                ma_cho_ed=str(muc_pt.get("ma_cho_ed", "OP_18b")),
+                thu_tu_edv=self._cau_hinh.thu_tu_edv,
+                khoa_ghep=self._cau_hinh.khoa_ghep,
+                anh_xa_nhom_so_huu=anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None,
+            )
+            bang_ed.to_csv(tep_ed, index=False)
 
         so_bi_loai = max(0, len(df_tho) - len(df_sach))
         self._logger.info(

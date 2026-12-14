@@ -1,0 +1,15 @@
+Facility ID,Facility Name,State,ZIP Code,Condition,Measure ID,Score,Sample,Start Date,End Date
+010001,BV Mot,al,35233.0,Emergency Department,EDV,low,200,01/01/2024,12/31/2024
+010001,BV Mot,al,35233.0,Emergency Department,OP_18b,100,200,10/01/2024,09/30/2025
+010002,BV Hai,ca,601,Emergency Department,EDV,  VERY   HIGH ,400,01/01/2024,12/31/2024
+010002,BV Hai,ca,601,Emergency Department,OP_18b,130,400,10/01/2024,09/30/2025
+010003,BV Ba,tx,75001,Emergency Department,EDV,LOW,150,01/01/2024,12/31/2024
+010003,BV Ba,tx,75001,Emergency Department,OP_18b,110,150,10/01/2024,09/30/2025
+010004,BV Bon,ny,10001,Emergency Department,EDV,very high,500,01/01/2024,12/31/2024
+010004,BV Bon,ny,10001,Emergency Department,OP_18b,220,500,10/01/2024,09/30/2025
+010005,BV Nam,fl,33101,Emergency Department,EDV,medium,Not Available,01/01/2024,12/31/2024
+010005,BV Nam,fl,33101,Emergency Department,OP_18b,150,abc,10/01/2024,09/30/2025
+010006,BV Sau,wa,98101,Emergency Department,EDV,Not Available,100,01/01/2024,12/31/2024
+010006,BV Sau,wa,98101,Emergency Department,OP_18b,Not Available,100,10/01/2024,09/30/2025
+010001,BV Mot,al,35233.0,Emergency Department,OP_18b,100,200,10/01/2024,09/30/2025
+010007,BV Khong Khop,oh,43215,Emergency Department,EDV,high,300,01/01/2024,12/31/2024
