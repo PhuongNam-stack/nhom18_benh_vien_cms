@@ -76,3 +76,14 @@ def _tao_du_lieu_ban_mau() -> pd.DataFrame:
             "Hospital overall rating": ["4", "4", "4", "Not Available", "7", "3"],
         }
     )
+
+def test_lam_sach_khong_lam_doi_df_goc_va_luy_dang() -> None:
+    """Kiem tra lam_sach khong sua df goc va luy dang khi goi 2 lan."""
+    df_goc = _tao_du_lieu_ban_mau()
+    ban_sao_goc = df_goc.copy(deep=True)
+
+    df_sach_1 = lam_sach(df_goc)
+    df_sach_2 = lam_sach(df_sach_1)
+
+    pd.testing.assert_frame_equal(df_goc, ban_sao_goc)
+    pd.testing.assert_frame_equal(df_sach_1, df_sach_2)
