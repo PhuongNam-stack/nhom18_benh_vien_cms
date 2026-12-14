@@ -28,3 +28,9 @@ class BoVeBieuDo:
     def cau_hinh(self) -> CauHinh:
         """Trả về đối tượng cấu hình đang sử dụng."""
         return self._cau_hinh
+
+    @staticmethod
+    def _thiet_lap_phong_cach() -> None:
+        """Thiết lập theme Seaborn và viền trục mặc định cho biểu đồ."""
+        sns.set_theme(style="whitegrid", context="notebook")
+        plt.rcParams["axes.edgecolor"] = "#CCCCCC"
