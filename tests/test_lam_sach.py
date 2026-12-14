@@ -122,3 +122,16 @@ def test_lam_sach_xu_ly_thieu_trung_kieu_va_danh_muc() -> None:
     assert pd.isna(dong_cho_3["Hospital overall rating"])
     assert dong_cho_3["Hospital Ownership"] == "Government - Local"
     assert pd.api.types.is_datetime64_any_dtype(df_sach["Start Date"])
+
+def test_thong_ke_lam_sach_bat_bien_tren_du_lieu_mau() -> None:
+    """Kiem tra bat bien: so sanh thong_ke_lam_sach voi dap so tinh tay."""
+    df_tho = nap_du_lieu(THU_MUC_DU_LIEU_MAU)
+    df_sach = lam_sach(df_tho)
+
+    thong_ke = thong_ke_lam_sach(df_tho, df_sach)
+    assert thong_ke == {
+        "gia_tri_thieu": 9,
+        "ban_ghi_trung": 1,
+        "kieu_sai": 53,
+        "danh_muc_chuan_hoa": 23,
+    }
