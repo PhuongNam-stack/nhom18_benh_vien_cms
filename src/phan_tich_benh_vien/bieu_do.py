@@ -88,3 +88,26 @@ class BoVeBieuDo:
             bang = bang.merge(df[[kg, *phu_cols]].drop_duplicates(kg), on=kg, how="left")
 
         return bang
+
+    @staticmethod
+    def _tong_hop_nhom(
+        bang: pd.DataFrame,
+        nhom: list[str],
+        cho: str,
+        kg: str,
+    ) -> pd.DataFrame:
+        """Tính số bệnh viện, trung vị và khoảng tứ phân vị (IQR) theo từng nhóm."""
+        rows = []
+        for keys, grp in bang.groupby(nhom, observed=False):
+            ks = keys if isinstance(keys, tuple) else (keys,)
+            s = pd.to_numeric(grp[cho], errors="coerce").dropna()
+            if not s.empty:
+                rows.append(
+                    {
+                        **dict(zip(nhom, ks)),
+                        "so_benh_vien": int(grp[kg].nunique()) if kg in grp.columns else len(s),
+                        "trung_vi": float(s.median()),
+                        "iqr": float(s.quantile(0.75) - s.quantile(0.25)),
+                    }
+                )
+        return pd.DataFrame(rows)
