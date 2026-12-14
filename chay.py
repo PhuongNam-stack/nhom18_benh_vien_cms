@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import random
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
 
+import numpy as np
 import pandas as pd
 
 GOC_DU_AN = Path(__file__).resolve().parent
@@ -20,6 +22,7 @@ if str(THU_MUC_SRC) not in sys.path:
 from phan_tich_benh_vien.bieu_do import BoVeBieuDo  # noqa: E402
 from phan_tich_benh_vien.cau_hinh import CauHinh  # noqa: E402
 from phan_tich_benh_vien.lam_sach import BoLamSachYTe  # noqa: E402
+from phan_tich_benh_vien.lop_co_so import LoiDuLieuBenhVienError  # noqa: E402
 from phan_tich_benh_vien.nap import BoHopNhatDuLieu  # noqa: E402
 from phan_tich_benh_vien.phan_tich import PhanTichBenhVien  # noqa: E402
 
@@ -273,7 +276,102 @@ class QuyTrinhDuAn:
             low_memory=False,
         )
 
+    def chay(self, giai_doan: str = "tat-ca") -> int:
+        """Dieu phoi chay mot giai doan don le hoac toan bo pipeline mot chieu.
+
+        Tham so:
+            giai_doan: Mot trong cac gia tri nap, lam-sach, phan-tich, bieu-do, tat-ca.
+
+        Tra ve:
+            Ma thoat 0 neu thanh cong, 2 neu giai doan khong hop le.
+
+        Ngoai le:
+            Chuyen tiep loi nghiep vu hoac I/O cho tang CLI xu ly an toan.
+        """
+        self._thoi_gian_bat_dau = time.perf_counter()
+        if giai_doan == "nap":
+            self.chay_nap()
+        elif giai_doan == "lam-sach":
+            self.chay_lam_sach()
+        elif giai_doan == "tat-ca":
+            df_tho = self.chay_nap()
+            self.chay_lam_sach(df_tho=df_tho)
+        else:
+            sys.stderr.write(f"Loi: Giai doan khong hop le '{giai_doan}'.\n")
+            return 2
+        return 0
+
     def __repr__(self) -> str:
         """Bieu dien chuoi chinh thuc cua doi tuong QuyTrinhDuAn."""
         ten_lop = type(self).__name__
         return f"{ten_lop}(cau_hinh={self._cau_hinh!r})"
+
+
+def chay_pipeline(
+    giai_doan: str = "tat-ca",
+    duong_dan_cau_hinh: str | Path | None = None,
+) -> int:
+    """Thuc thi quy trinh xu ly du lieu theo giai doan duoc chon.
+
+    Tham so:
+        giai_doan: Mot trong cac gia tri nap, lam-sach, phan-tich, bieu-do, tat-ca.
+        duong_dan_cau_hinh: Duong dan toi tep cau_hinh.yaml (mac dinh o goc du an).
+
+    Tra ve:
+        Ma thoat 0 neu thanh cong, khac 0 neu co loi.
+
+    Ngoai le:
+        Khong de ngoai le truy vet tran ra man hinh; ghi log va tra ma loi.
+    """
+    logger: logging.Logger | None = None
+    try:
+        duong_dan_cfg = (
+            Path(duong_dan_cau_hinh)
+            if duong_dan_cau_hinh is not None
+            else GOC_DU_AN / "cau_hinh.yaml"
+        )
+        cau_hinh = CauHinh.tu_tep_yaml(duong_dan_cfg)
+        random.seed(cau_hinh.seed)
+        np.random.seed(cau_hinh.seed)
+
+        muc_ra = cau_hinh.lay_muc("dau_ra")
+        tep_nhat_ky = cau_hinh.giai_quyet_duong_dan(
+            muc_ra.get("tep_nhat_ky", "ket_qua/nhat_ky.log")
+        )
+        logger = _thiet_lap_nhat_ky(
+            tep_nhat_ky, che_do_ghi="w" if giai_doan == "tat-ca" else "a"
+        )
+        quy_trinh = QuyTrinhDuAn(
+            cau_hinh=cau_hinh,
+            logger=logger,
+        )
+        return quy_trinh.chay(giai_doan=giai_doan)
+    except (FileNotFoundError, LoiDuLieuBenhVienError, ValueError, OSError) as loi:
+        if logger is not None:
+            logger.error("Loi thuc thi giai doan '%s': %s", giai_doan, loi)
+        sys.stderr.write(f"Loi thuc thi giai doan '{giai_doan}': {loi}\n")
+        return 1
+
+
+def main() -> int:
+    """Ham chinh phan tich tham so dong lenh va chay chuong trinh.
+
+    Tham so:
+        Khong co.
+
+    Tra ve:
+        Ma thoat chuong trinh (0 neu thanh cong).
+
+    Ngoai le:
+        Khong phat sinh ngoai le ra ngoai.
+    """
+    bo_phan_tich = _tao_bo_phan_tich_tham_so()
+    tham_so = bo_phan_tich.parse_args()
+    return chay_pipeline(
+        giai_doan=tham_so.giai_doan,
+        duong_dan_cau_hinh=tham_so.cau_hinh,
+    )
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
