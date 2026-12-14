@@ -198,7 +198,8 @@ class BoVeBieuDo:
         ax.set_xlabel("Thời gian chờ trung vị (phút)", fontsize=10.5)
         ax.set_ylabel("Khu vực / Tiểu bang", fontsize=10.5)
         ax.set_title("Chênh lệch trung vị thời gian chờ cấp cứu giữa hai nhóm lưu lượng theo khu vực", fontsize=12.5, fontweight="bold")
-        ax.legend(loc="lower right")
+        if ax.get_legend_handles_labels()[0]:
+            ax.legend(loc="lower right")
         return self._luu_hinh(fig, thu_muc / "04_dumbbell_chenh_lech_edv_theo_state.png", dpi)
 
     def ve_bieu_do(self, df: pd.DataFrame, thu_muc_dau_ra: Path | str = "kq") -> list[Path]:
