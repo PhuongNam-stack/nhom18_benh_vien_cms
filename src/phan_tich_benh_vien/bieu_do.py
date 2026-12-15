@@ -106,6 +106,7 @@ class BoVeBieuDo:
     def _lay_bang(
         df: pd.DataFrame, edv: str, cho: str, kg: str
     ) -> pd.DataFrame:
+        """Trích xuất bảng ghép quy mô lưu lượng và thời gian chờ từ bảng dữ liệu."""
         if "Measure ID" in df.columns and "Score" in df.columns:
             ed_df = df[df["Measure ID"].astype(str) == edv][[kg, "Score"]].rename(
                 columns={"Score": edv}
@@ -132,6 +133,7 @@ class BoVeBieuDo:
         kg: str,
         df_benh_vien: pd.DataFrame | None = None,
     ) -> pd.DataFrame:
+        """Làm sạch kiểu dữ liệu, lọc nhóm lưu lượng hợp lệ và ghép thuộc tính bệnh viện."""
         if df.empty:
             return pd.DataFrame()
 
@@ -173,7 +175,7 @@ class BoVeBieuDo:
         rows: list[dict[str, object]] = []
         for keys, grp in bang.groupby(nhom, observed=False):
             ks = keys if isinstance(keys, tuple) else (keys,)
-            s = pd.to_numeric(grp[cho], errors="coerce").dropna()
+            s = grp[cho].dropna()
             if not s.empty:
                 rows.append(
                     {
@@ -234,7 +236,7 @@ class BoVeBieuDo:
 
         thong_ke = self._tong_hop_nhom(bang, [edv], cho, kg)
         trung_vi_theo_muc: dict[str, float] = {}
-        y_max = float(bang[cho].max())
+        y_max = float(bang[cho].max()) if not bang.empty else 0.0
         ax.set_ylim(bottom=0, top=max(y_max * 1.32, nguong * 1.18, 10.0))
 
         trung_vi_x: list[int] = []
@@ -331,21 +333,23 @@ class BoVeBieuDo:
         co_mat: list[str],
         dpi: int,
     ) -> Path:
+        """Vẽ cụm biểu đồ hộp theo từng loại hình bệnh viện và nhóm lưu lượng."""
         loai = (
             bang["Hospital Type"].fillna("Không rõ")
             if "Hospital Type" in bang.columns
             else None
         )
         ds = sorted(loai.unique().tolist()) if loai is not None else ["Không rõ"]
+        so_cot = max(1, len(ds))
         fig, axes = plt.subplots(
-            1, len(ds), figsize=(5.5 * len(ds), 4.5), squeeze=False
+            1, so_cot, figsize=(min(24.0, 5.5 * so_cot), 4.5), squeeze=False
         )
 
         for i, l in enumerate(ds):
             ax = axes[0][i]
             sub = bang[loai == l] if loai is not None else bang
             vals = [
-                sub.loc[sub[edv] == m, cho].to_numpy(dtype="float64")
+                sub.loc[sub[edv] == m, cho].dropna().to_numpy(dtype="float64")
                 for m in co_mat
             ]
             bp = ax.boxplot(vals, tick_labels=co_mat, patch_artist=True)
@@ -376,6 +380,7 @@ class BoVeBieuDo:
         co_mat: list[str],
         dpi: int,
     ) -> Path:
+        """Vẽ bản đồ nhiệt trung vị thời gian chờ theo hình thức sở hữu và lưu lượng."""
         fig, ax = plt.subplots(figsize=(9.5, 6.4))
         da_ve = False
 
@@ -457,32 +462,33 @@ class BoVeBieuDo:
                     .dropna()
                     .assign(diff=lambda d: d[cao] - d[thap])
                 )
-                top_idx = (
-                    ss["diff"].abs().sort_values(ascending=False).head(15).index
-                )
-                ss = ss.reindex(top_idx).iloc[::-1]
-                ys = np.arange(len(ss))
-
-                for y, (_, r) in enumerate(ss.iterrows()):
-                    mau = "#C53030" if r["diff"] >= 0 else "#2B6CB0"
-                    ax.plot([r[thap], r[cao]], [y, y], color=mau, linewidth=2.4)
-                    ax.text(
-                        max(r[thap], r[cao]) + 4.0,
-                        y,
-                        f"{r['diff']:+.1f}p",
-                        va="center",
-                        color=mau,
+                if not ss.empty:
+                    top_idx = (
+                        ss["diff"].abs().sort_values(ascending=False).head(15).index
                     )
+                    ss = ss.reindex(top_idx).iloc[::-1]
+                    ys = np.arange(len(ss))
 
-                ax.scatter(
-                    ss[thap], ys, color="#3182BD", label=f"Lưu lượng {thap}"
-                )
-                ax.scatter(
-                    ss[cao], ys, color="#D53E4F", label=f"Lưu lượng {cao}"
-                )
-                ax.set_yticks(ys)
-                ax.set_yticklabels(ss.index.astype(str))
-                ax.legend(loc="lower right")
+                    for y, (_, r) in enumerate(ss.iterrows()):
+                        mau = "#C53030" if r["diff"] >= 0 else "#2B6CB0"
+                        ax.plot([r[thap], r[cao]], [y, y], color=mau, linewidth=2.4)
+                        ax.text(
+                            max(r[thap], r[cao]) + 4.0,
+                            y,
+                            f"{r['diff']:+.1f}p",
+                            va="center",
+                            color=mau,
+                        )
+
+                    ax.scatter(
+                        ss[thap], ys, color="#3182BD", label=f"Lưu lượng {thap}"
+                    )
+                    ax.scatter(
+                        ss[cao], ys, color="#D53E4F", label=f"Lưu lượng {cao}"
+                    )
+                    ax.set_yticks(ys)
+                    ax.set_yticklabels(ss.index.astype(str))
+                    ax.legend(loc="lower right")
 
         ax.set_xlabel("Thời gian chờ trung vị (phút)", fontsize=10.5)
         ax.set_ylabel("Khu vực / Tiểu bang", fontsize=10.5)
@@ -501,8 +507,21 @@ class BoVeBieuDo:
         thu_muc_ra: str | Path,
         df_benh_vien: pd.DataFrame | None = None,
     ) -> list[Path]:
+        """Tạo và lưu đủ 4 biểu đồ phân tích thời gian chờ cấp cứu theo lưu lượng.
+
+        Tham số:
+            df: DataFrame dữ liệu đã qua bước làm sạch.
+            thu_muc_ra: Thư mục đích để lưu các tệp ảnh PNG.
+            df_benh_vien: DataFrame thông tin bệnh viện bổ sung (tùy chọn).
+
+        Trả về:
+            Danh sách đường dẫn các tệp biểu đồ PNG đã xuất.
+
+        Ngoại lệ:
+            BangRongError: Nếu DataFrame đầu vào rỗng hoặc không có dữ liệu hợp lệ.
+        """
         if df.empty:
-            raise BangRongError("DataFrame rong.")
+            raise BangRongError("DataFrame rỗng.")
 
         mp = self._cau_hinh.lay_muc("phan_tich")
         edv = str(mp.get("ma_edv", "EDV"))
@@ -513,7 +532,7 @@ class BoVeBieuDo:
 
         bang = self._chuan_bi_bang_ed(df, edv, cho, tt, kg, df_benh_vien)
         if bang.empty:
-            raise BangRongError("Khong co du lieu hop le.")
+            raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
 
         ra = Path(thu_muc_ra)
         ra.mkdir(parents=True, exist_ok=True)
@@ -530,6 +549,7 @@ class BoVeBieuDo:
         ]
 
     def __repr__(self) -> str:
+        """Trả về chuỗi biểu diễn cấu hình DPI của bộ vẽ biểu đồ."""
         ten_lop = type(self).__name__
         return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
 
@@ -539,4 +559,17 @@ def ve_bieu_do(
     thu_muc_ra: str | Path,
     df_benh_vien: pd.DataFrame | None = None,
 ) -> list[Path]:
+    """Hàm tiện ích khởi tạo BoVeBieuDo mặc định và xuất 4 biểu đồ PNG.
+
+    Tham số:
+        df: DataFrame dữ liệu đã qua bước làm sạch.
+        thu_muc_ra: Thư mục đích để lưu các tệp ảnh PNG.
+        df_benh_vien: DataFrame thông tin bệnh viện bổ sung (tùy chọn).
+
+    Trả về:
+        Danh sách đường dẫn các tệp biểu đồ PNG đã xuất.
+
+    Ngoại lệ:
+        BangRongError: Nếu DataFrame đầu vào rỗng hoặc không có dữ liệu hợp lệ.
+    """
     return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra, df_benh_vien)
