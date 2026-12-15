@@ -323,6 +323,7 @@ class BoLamSachYTe:
             )
 
         if "ZIP Code" in kq.columns:
+            kq["ZIP Code"] = kq["ZIP Code"].astype("object")
             mask = kq["ZIP Code"].notna()
             chuoi_zip = (
                 kq.loc[mask, "ZIP Code"]
@@ -346,8 +347,10 @@ class BoLamSachYTe:
             )
 
         cot_danh_muc = muc_ls.get("cot_danh_muc", [])
+        cot_bo_qua = ({"State", "Emergency Services"} | set(muc_ls.get("cot_so", [])) | set(muc_ls.get("cot_ngay", [])))
+
         for cot in cot_danh_muc:
-            if cot in kq.columns and cot not in {"State", "Emergency Services"}:
+            if cot in kq.columns and cot not in cot_bo_qua:
                 mask = kq[cot].notna()
                 kq.loc[mask, cot] = kq.loc[mask, cot].astype(str)
 
