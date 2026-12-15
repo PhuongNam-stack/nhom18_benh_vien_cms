@@ -1,4 +1,4 @@
-﻿"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu theo quy mo luu luong."""
+"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu theo quy mo luu luong."""
 
 from __future__ import annotations
 
@@ -45,6 +45,26 @@ class BoVeBieuDo:
         if s.empty:
             return 0, float("nan"), float("nan")
         return int(len(s)), float(s.median()), float(s.quantile(0.75) - s.quantile(0.25))
+
+    @staticmethod
+    def _lay_bang(
+        df: pd.DataFrame, edv: str, cho: str, kg: str
+    ) -> pd.DataFrame:
+        if "Measure ID" in df.columns and "Score" in df.columns:
+            ed_df = df[df["Measure ID"].astype(str) == edv][[kg, "Score"]].rename(
+                columns={"Score": edv}
+            )
+            col = "Score_so" if "Score_so" in df.columns else "Score"
+            cho_df = df[df["Measure ID"].astype(str) == cho][[kg, col]].rename(
+                columns={col: cho}
+            )
+            return ed_df.merge(cho_df, on=kg, how="inner")
+
+        if {edv, cho}.issubset(df.columns):
+            cols = [kg, edv, cho] if kg in df.columns else [edv, cho]
+            return df[cols].copy()
+
+        return pd.DataFrame()
 
     def _ve_bieu_do_tong_quan_edv(
         self,
@@ -362,6 +382,7 @@ class BoVeBieuDo:
         self,
         df: pd.DataFrame,
         thu_muc_ra: str | Path,
+        df_benh_vien: pd.DataFrame | None = None,
     ) -> list[Path]:
         """Tạo và lưu đủ 4 biểu đồ phân tích thời gian chờ cấp cứu theo lưu lượng."""
         if df.empty:
@@ -370,18 +391,48 @@ class BoVeBieuDo:
         mp = self._cau_hinh.lay_muc("phan_tich")
         edv = str(mp.get("ma_edv", "EDV"))
         cho = str(mp.get("ma_cho_ed", "OP_18b"))
+        kg = str(getattr(self._cau_hinh, "khoa_ghep", "Facility ID"))
         tt = list(self._cau_hinh.thu_tu_edv)
         dpi = int(self._cau_hinh.dpi_bieu_do)
 
-        if not {edv, cho}.issubset(df.columns):
+        bang = self._lay_bang(df, edv, cho, kg)
+        if bang.empty:
             raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
 
-        bang = df.copy()
         bang[edv] = bang[edv].astype(str).str.strip()
         bang[cho] = pd.to_numeric(bang[cho], errors="coerce")
         bang = bang.dropna(subset=[edv, cho]).loc[lambda d: d[edv].isin(tt)]
         if bang.empty:
             raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
+
+        phu_cols = [
+            c
+            for c in ("Hospital Type", "Hospital Ownership", "State")
+            if c in df.columns
+        ]
+        if phu_cols and kg in df.columns and kg in bang.columns:
+            bang = bang.merge(
+                df[[kg, *phu_cols]].drop_duplicates(kg),
+                on=kg,
+                how="left",
+            )
+        elif (
+            df_benh_vien is not None
+            and not df_benh_vien.empty
+            and kg in df_benh_vien.columns
+            and kg in bang.columns
+        ):
+            bv_cols = [
+                c
+                for c in ("Hospital Type", "Hospital Ownership", "State")
+                if c in df_benh_vien.columns
+            ]
+            if bv_cols:
+                bang = bang.merge(
+                    df_benh_vien[[kg, *bv_cols]].drop_duplicates(kg),
+                    on=kg,
+                    how="left",
+                )
 
         ra = Path(thu_muc_ra)
         ra.mkdir(parents=True, exist_ok=True)
@@ -404,6 +455,7 @@ class BoVeBieuDo:
 def ve_bieu_do(
     df: pd.DataFrame,
     thu_muc_ra: str | Path,
+    df_benh_vien: pd.DataFrame | None = None,
 ) -> list[Path]:
     """Hàm tiện ích khởi tạo BoVeBieuDo mặc định và xuất 4 biểu đồ PNG."""
-    return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra)
+    return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra, df_benh_vien)
