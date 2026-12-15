@@ -177,3 +177,49 @@ class BoVeBieuDo:
         ax.set_xlabel("Quy mô lưu lượng khoa cấp cứu (EDV)", fontsize=11)
         ax.set_ylabel("Thời gian chờ trung vị OP_18b (phút)", fontsize=11)
         return self._luu_hinh(fig, ra / "01_thoi_gian_cho_theo_edv.png", dpi)
+
+    def _ve_faceted_boxplot_loai_hinh(
+        self,
+        bang: pd.DataFrame,
+        ra: Path,
+        edv: str,
+        cho: str,
+        co_mat: list[str],
+        dpi: int,
+    ) -> Path:
+        """Vẽ cụm biểu đồ hộp theo từng loại hình bệnh viện và nhóm lưu lượng."""
+        loai = (
+            bang["Hospital Type"].fillna("Không rõ")
+            if "Hospital Type" in bang.columns
+            else None
+        )
+        ds = sorted(loai.unique().tolist()) if loai is not None else ["Không rõ"]
+        so_cot = max(1, len(ds))
+        fig, axes = plt.subplots(
+            1, so_cot, figsize=(min(24.0, 5.5 * so_cot), 4.5), squeeze=False
+        )
+
+        for i, l in enumerate(ds):
+            ax = axes[0][i]
+            sub = bang[loai == l] if loai is not None else bang
+            vals = [
+                sub.loc[sub[edv] == m, cho].dropna().to_numpy(dtype="float64")
+                for m in co_mat
+            ]
+            bp = ax.boxplot(vals, tick_labels=co_mat, patch_artist=True)
+            for p in bp["boxes"]:
+                p.set_facecolor("#c6dbef")
+                p.set_edgecolor("#08519c")
+            ax.set_title(str(l), color="#08306b")
+            ax.set_ylabel("Thời gian chờ (phút)")
+
+        fig.suptitle(
+            "Thời gian chờ cấp cứu theo loại hình bệnh viện và quy mô lưu lượng",
+            fontsize=13,
+            fontweight="bold",
+            y=1.02,
+        )
+        fig.tight_layout()
+        return self._luu_hinh(
+            fig, ra / "02_faceted_boxplot_loai_hinh_edv.png", dpi
+        )
