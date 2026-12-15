@@ -361,9 +361,12 @@ class QuyTrinhDuAn:
             self.chay_nap()
         elif giai_doan == "lam-sach":
             self.chay_lam_sach()
+        elif giai_doan == "bieu-do":
+            self.chay_bieu_do()
         elif giai_doan == "tat-ca":
             df_tho = self.chay_nap()
-            self.chay_lam_sach(df_tho=df_tho)
+            df_sach, _, _ = self.chay_lam_sach(df_tho=df_tho)
+            self.chay_bieu_do(df_sach=df_sach)
         else:
             sys.stderr.write(f"Loi: Giai doan khong hop le '{giai_doan}'.\n")
             return 2
