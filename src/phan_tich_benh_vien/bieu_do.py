@@ -26,3 +26,15 @@ class BoVeBieuDo:
     @property
     def cau_hinh(self) -> CauHinh:
         return self._cau_hinh
+
+    @staticmethod
+    def _thiet_lap_phong_cach() -> None:
+        sns.set_theme(style="whitegrid", context="notebook")
+        plt.rcParams["axes.edgecolor"] = "#CCCCCC"
+        plt.rcParams["axes.linewidth"] = 0.8
+
+    @staticmethod
+    def _luu_hinh(fig: plt.Figure, duong_dan: Path, dpi: int) -> Path:
+        fig.savefig(duong_dan, dpi=max(150, dpi), bbox_inches="tight")
+        plt.close(fig)
+        return duong_dan
