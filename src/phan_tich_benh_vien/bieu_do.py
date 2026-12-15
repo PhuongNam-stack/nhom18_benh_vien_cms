@@ -494,3 +494,49 @@ class BoVeBieuDo:
         return self._luu_hinh(
             fig, ra / "04_dumbbell_chenh_lech_edv_theo_state.png", dpi
         )
+
+    def ve_bieu_do(
+        self,
+        df: pd.DataFrame,
+        thu_muc_ra: str | Path,
+        df_benh_vien: pd.DataFrame | None = None,
+    ) -> list[Path]:
+        if df.empty:
+            raise BangRongError("DataFrame rong.")
+
+        mp = self._cau_hinh.lay_muc("phan_tich")
+        edv = str(mp.get("ma_edv", "EDV"))
+        cho = str(mp.get("ma_cho_ed", "OP_18b"))
+        kg = str(getattr(self._cau_hinh, "khoa_ghep", "Facility ID"))
+        tt = list(self._cau_hinh.thu_tu_edv)
+        dpi = int(self._cau_hinh.dpi_bieu_do)
+
+        bang = self._chuan_bi_bang_ed(df, edv, cho, tt, kg, df_benh_vien)
+        if bang.empty:
+            raise BangRongError("Khong co du lieu hop le.")
+
+        ra = Path(thu_muc_ra)
+        ra.mkdir(parents=True, exist_ok=True)
+        self._thiet_lap_phong_cach()
+        co_mat = [m for m in tt if m in set(bang[edv].astype(str).unique())]
+
+        return [
+            self._ve_bieu_do_tong_quan_edv(bang, ra, edv, cho, kg, co_mat, dpi),
+            self._ve_faceted_boxplot_loai_hinh(bang, ra, edv, cho, co_mat, dpi),
+            self._ve_heatmap_trung_vi_so_huu(bang, ra, edv, cho, kg, co_mat, dpi),
+            self._ve_dumbbell_chenh_lech_state(
+                bang, ra, edv, cho, kg, co_mat, dpi
+            ),
+        ]
+
+    def __repr__(self) -> str:
+        ten_lop = type(self).__name__
+        return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
+
+
+def ve_bieu_do(
+    df: pd.DataFrame,
+    thu_muc_ra: str | Path,
+    df_benh_vien: pd.DataFrame | None = None,
+) -> list[Path]:
+    return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra, df_benh_vien)
