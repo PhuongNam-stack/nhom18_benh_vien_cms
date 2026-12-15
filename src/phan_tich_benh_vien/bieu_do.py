@@ -365,3 +365,69 @@ class BoVeBieuDo:
         return self._luu_hinh(
             fig, ra / "02_faceted_boxplot_loai_hinh_edv.png", dpi
         )
+
+    def _ve_heatmap_trung_vi_so_huu(
+        self,
+        bang: pd.DataFrame,
+        ra: Path,
+        edv: str,
+        cho: str,
+        kg: str,
+        co_mat: list[str],
+        dpi: int,
+    ) -> Path:
+        fig, ax = plt.subplots(figsize=(9.5, 6.4))
+        da_ve = False
+
+        if "Hospital Ownership" in bang.columns:
+            sub = bang.copy()
+            sub["Hospital Ownership"] = (
+                sub["Hospital Ownership"].fillna("").astype(str).str.strip()
+            )
+            sub = sub[sub["Hospital Ownership"] != ""]
+            if not sub.empty:
+                tk = self._tong_hop_nhom(sub, ["Hospital Ownership", edv], cho, kg)
+                if not tk.empty:
+                    piv = tk.pivot(
+                        index="Hospital Ownership", columns=edv, values="trung_vi"
+                    )
+                    cols = [c for c in co_mat if c in piv.columns]
+                    matran = piv[cols] if cols else piv
+                    if not matran.empty and not matran.isna().all().all():
+                        sns.heatmap(
+                            matran,
+                            annot=True,
+                            fmt=".1f",
+                            cmap="YlOrRd",
+                            linewidths=0.5,
+                            linecolor="#FFFFFF",
+                            cbar_kws={"label": "Trung vị thời gian chờ (phút)"},
+                            ax=ax,
+                        )
+                        da_ve = True
+
+        if not da_ve:
+            ax.text(
+                0.5,
+                0.5,
+                "Không có dữ liệu hợp lệ cho Hospital Ownership & EDV",
+                ha="center",
+                va="center",
+                transform=ax.transAxes,
+                fontsize=11,
+                color="#555555",
+            )
+            ax.set_xticks([])
+            ax.set_yticks([])
+
+        ax.set_xlabel("Nhóm quy mô lưu lượng bệnh nhân", fontsize=10.5)
+        ax.set_ylabel("Hình thức sở hữu bệnh viện", fontsize=10.5)
+        ax.set_title(
+            "Trung vị thời gian chờ cấp cứu theo hình thức sở hữu và quy mô lưu lượng",
+            fontsize=12.5,
+            fontweight="bold",
+        )
+        fig.tight_layout()
+        return self._luu_hinh(
+            fig, ra / "03_heatmap_trung_vi_so_huu_edv.png", dpi
+        )
