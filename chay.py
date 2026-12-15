@@ -5,11 +5,13 @@ from __future__ import annotations
 import argparse
 import json
 import logging
+import platform
 import random
 import sys
 import time
 from datetime import datetime
 from pathlib import Path
+from typing import Any
 
 import numpy as np
 import pandas as pd
@@ -19,12 +21,12 @@ THU_MUC_SRC = GOC_DU_AN / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-#from phan_tich_benh_vien.bieu_do import BoVeBieuDo  # noqa: E402
+from phan_tich_benh_vien.bieu_do import BoVeBieuDo  # noqa: E402
 from phan_tich_benh_vien.cau_hinh import CauHinh  # noqa: E402
 from phan_tich_benh_vien.lam_sach import BoLamSachYTe  # noqa: E402
 from phan_tich_benh_vien.lop_co_so import LoiDuLieuBenhVienError  # noqa: E402
 from phan_tich_benh_vien.nap import BoHopNhatDuLieu  # noqa: E402
-#from phan_tich_benh_vien.phan_tich import PhanTichBenhVien  # noqa: E402
+# from phan_tich_benh_vien.phan_tich import PhanTichBenhVien  # noqa: E402
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -126,7 +128,7 @@ class QuyTrinhDuAn:
         self._cau_hinh: CauHinh = cau_hinh
         self._bo_lam_sach: BoLamSachYTe = BoLamSachYTe(cau_hinh)
         self._bo_phan_tich = None
-        self._bo_ve = None
+        self._bo_ve: BoVeBieuDo = BoVeBieuDo(cau_hinh)
         self._goc_du_an: Path = (
             goc_du_an if goc_du_an is not None else cau_hinh.giai_quyet_duong_dan(".")
         )
@@ -232,6 +234,7 @@ class QuyTrinhDuAn:
                 tep_tk,
                 ensure_ascii=False,
             )
+
         if self._bo_phan_tich is not None:
             muc_pt = self._cau_hinh.lay_muc("phan_tich")
             muc_ls = self._cau_hinh.lay_muc("lam_sach")
@@ -242,7 +245,9 @@ class QuyTrinhDuAn:
                 ma_cho_ed=str(muc_pt.get("ma_cho_ed", "OP_18b")),
                 thu_tu_edv=self._cau_hinh.thu_tu_edv,
                 khoa_ghep=self._cau_hinh.khoa_ghep,
-                anh_xa_nhom_so_huu=anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None,
+                anh_xa_nhom_so_huu=(
+                    anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None
+                ),
             )
             bang_ed.to_csv(tep_ed, index=False)
 
@@ -276,6 +281,69 @@ class QuyTrinhDuAn:
             low_memory=False,
         )
 
+    def chay_bieu_do(self, df_sach: pd.DataFrame | None = None) -> list[Path]:
+        """Thuc thi giai doan ve cac bieu do PNG va xuat/cap nhat ket_qua/tom_tat.json.
+
+        Tham so:
+            df_sach: DataFrame da lam sach; neu None se doc tu tep processed.
+
+        Tra ve:
+            Danh sach cac doi tuong Path toi cac tep PNG da tao.
+
+        Ngoai le:
+            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+        """
+        bat_dau = datetime.now().isoformat(timespec="seconds")
+        muc_dl = self._cau_hinh.lay_muc("du_lieu")
+        muc_ra = self._cau_hinh.lay_muc("dau_ra")
+        muc_da = self._cau_hinh.lay_muc("du_an")
+        thu_muc_hinh = self._cau_hinh.giai_quyet_duong_dan(
+            muc_ra.get("thu_muc_hinh", "ket_qua/hinh")
+        )
+        tep_tom_tat = self._cau_hinh.giai_quyet_duong_dan(
+            muc_ra.get("tep_tom_tat", "ket_qua/tom_tat.json")
+        )
+
+        if df_sach is None:
+            df_sach = self._doc_df_sach_tu_tep()
+
+        cac_hinh = self._bo_ve.ve_bieu_do(df_sach, thu_muc_hinh)
+        ds_hinh = [_chuyen_duong_dan_tuong_doi(p, self._goc_du_an) for p in cac_hinh]
+
+        if tep_tom_tat.is_file():
+            with tep_tom_tat.open("r", encoding="utf-8") as tep_doc:
+                du_lieu_json: dict[str, Any] = json.load(tep_doc)
+        else:
+            du_lieu_json = {
+                "nhom": str(muc_da.get("nhom", "18")),
+                "thanh_vien": list(muc_da.get("thanh_vien", [])),
+                "cau_hoi": str(muc_da.get("cau_hoi", "")),
+                "nguon_du_lieu": list(muc_dl.get("nguon_du_lieu", [])),
+                "so_dong_sach": int(len(df_sach)),
+                "seed": self._cau_hinh.seed,
+                "phien_ban_python": platform.python_version(),
+            }
+
+        du_lieu_json["hinh"] = ds_hinh
+        du_lieu_json["thoi_gian_chay_giay"] = round(
+            time.perf_counter() - self._thoi_gian_bat_dau, 2
+        )
+        tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
+        with tep_tom_tat.open("w", encoding="utf-8") as tep_ghi:
+            json.dump(du_lieu_json, tep_ghi, ensure_ascii=False, indent=2)
+
+        self._logger.info(
+            "[bieu-do] bat_dau=%s | dong_vao=%d | dong_ra=%d bieu do PNG | "
+            "dong_bi_loai=0 | ly_do=ve day du %d bieu do PNG o %d DPI",
+            bat_dau,
+            len(df_sach),
+            len(cac_hinh),
+            len(cac_hinh),
+            self._cau_hinh.dpi_bieu_do,
+        )
+        sys.stdout.write("[xong] bieu-do\n")
+        return cac_hinh
+
     def chay(self, giai_doan: str = "tat-ca") -> int:
         """Dieu phoi chay mot giai doan don le hoac toan bo pipeline mot chieu.
 
@@ -293,9 +361,12 @@ class QuyTrinhDuAn:
             self.chay_nap()
         elif giai_doan == "lam-sach":
             self.chay_lam_sach()
+        elif giai_doan == "bieu-do":
+            self.chay_bieu_do()
         elif giai_doan == "tat-ca":
             df_tho = self.chay_nap()
-            self.chay_lam_sach(df_tho=df_tho)
+            df_sach, _, _ = self.chay_lam_sach(df_tho=df_tho)
+            self.chay_bieu_do(df_sach=df_sach)
         else:
             sys.stderr.write(f"Loi: Giai doan khong hop le '{giai_doan}'.\n")
             return 2
@@ -344,6 +415,7 @@ def chay_pipeline(
         quy_trinh = QuyTrinhDuAn(
             cau_hinh=cau_hinh,
             logger=logger,
+            goc_du_an=GOC_DU_AN,
         )
         return quy_trinh.chay(giai_doan=giai_doan)
     except (FileNotFoundError, LoiDuLieuBenhVienError, ValueError, OSError) as loi:
