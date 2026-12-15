@@ -357,3 +357,53 @@ class BoVeBieuDo:
         return self._luu_hinh(
             fig, ra / "04_dumbbell_chenh_lech_edv_theo_state.png", dpi
         )
+
+    def ve_bieu_do(
+        self,
+        df: pd.DataFrame,
+        thu_muc_ra: str | Path,
+    ) -> list[Path]:
+        """Tạo và lưu đủ 4 biểu đồ phân tích thời gian chờ cấp cứu theo lưu lượng."""
+        if df.empty:
+            raise BangRongError("DataFrame rỗng.")
+
+        mp = self._cau_hinh.lay_muc("phan_tich")
+        edv = str(mp.get("ma_edv", "EDV"))
+        cho = str(mp.get("ma_cho_ed", "OP_18b"))
+        tt = list(self._cau_hinh.thu_tu_edv)
+        dpi = int(self._cau_hinh.dpi_bieu_do)
+
+        if not {edv, cho}.issubset(df.columns):
+            raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
+
+        bang = df.copy()
+        bang[edv] = bang[edv].astype(str).str.strip()
+        bang[cho] = pd.to_numeric(bang[cho], errors="coerce")
+        bang = bang.dropna(subset=[edv, cho]).loc[lambda d: d[edv].isin(tt)]
+        if bang.empty:
+            raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
+
+        ra = Path(thu_muc_ra)
+        ra.mkdir(parents=True, exist_ok=True)
+        self._thiet_lap_phong_cach()
+        co_mat = [m for m in tt if m in set(bang[edv].astype(str).unique())]
+
+        return [
+            self._ve_bieu_do_tong_quan_edv(bang, ra, edv, cho, co_mat, dpi),
+            self._ve_faceted_boxplot_loai_hinh(bang, ra, edv, cho, co_mat, dpi),
+            self._ve_heatmap_trung_vi_so_huu(bang, ra, edv, cho, co_mat, dpi),
+            self._ve_dumbbell_chenh_lech_state(bang, ra, edv, cho, co_mat, dpi),
+        ]
+
+    def __repr__(self) -> str:
+        """Trả về chuỗi biểu diễn cấu hình DPI của bộ vẽ biểu đồ."""
+        ten_lop = type(self).__name__
+        return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
+
+
+def ve_bieu_do(
+    df: pd.DataFrame,
+    thu_muc_ra: str | Path,
+) -> list[Path]:
+    """Hàm tiện ích khởi tạo BoVeBieuDo mặc định và xuất 4 biểu đồ PNG."""
+    return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra)
