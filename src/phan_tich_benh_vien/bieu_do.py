@@ -466,6 +466,76 @@ class BoVeBieuDo:
         return self._luu_hinh(
             fig, thu_muc_ra / "03_phan_bo_va_kiem_soat_theo_loai_hinh.png", dpi
         )
+    def _ve_heatmap_kiem_soat(
+        self,
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        thu_tu_co_mat: list[str],
+        dpi: int,
+    ) -> Path:
+        """Ve ban do nhiet Trung vi va IQR cua OP_18b theo Ownership x EDV."""
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.5))
+
+        if "Hospital Ownership" not in bang_ed.columns:
+            ax1.text(0.5, 0.5, "Khong co cot Hospital Ownership", ha="center")
+            ax2.axis("off")
+            return self._luu_hinh(
+                fig, thu_muc_ra / "04_kiem_soat_qua_tai_heatmap.png", dpi
+            )
+
+        bang_nhom = self._phan_tich.tong_hop(bang_ed, ["Hospital Ownership", ma_edv])
+        pivot_tv = bang_nhom.pivot(
+            index="Hospital Ownership", columns=ma_edv, values="trung_vi"
+        )
+        pivot_iqr = bang_nhom.pivot(
+            index="Hospital Ownership", columns=ma_edv, values="iqr"
+        )
+        cot_co_mat = [c for c in thu_tu_co_mat if c in pivot_tv.columns]
+        pivot_tv = pivot_tv[cot_co_mat]
+        pivot_iqr = pivot_iqr[cot_co_mat]
+
+        sns.heatmap(
+            pivot_tv,
+            annot=True,
+            fmt=".1f",
+            cmap="YlOrRd",
+            linewidths=0.5,
+            cbar_kws={"label": "Phút"},
+            ax=ax1,
+        )
+        ax1.set_title("Trung vị thời gian chờ OP_18b (phút)", fontsize=11.5, fontweight="bold")
+        ax1.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax1.set_ylabel("Hình thức sở hữu", fontsize=10.5)
+
+        sns.heatmap(
+            pivot_iqr,
+            annot=True,
+            fmt=".1f",
+            cmap="PuBu",
+            linewidths=0.5,
+            cbar_kws={"label": "IQR (phút)"},
+            ax=ax2,
+        )
+        ax2.set_title(
+            "Độ phân tán IQR (khả năng kiểm soát đồng đều)",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax2.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax2.set_ylabel("")
+        ax2.set_yticklabels([])
+
+        fig.suptitle(
+            "Bản đồ nhiệt mức chờ và khả năng kiểm soát quá tải theo hình thức sở hữu",
+            fontsize=13.5,
+            fontweight="bold",
+            y=1.02,
+        )
+        fig.tight_layout()
+        return self._luu_hinh(
+            fig, thu_muc_ra / "04_kiem_soat_qua_tai_heatmap.png", dpi
+        )
     def __repr__(self) -> str:
         ten_lop = type(self).__name__
         return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
