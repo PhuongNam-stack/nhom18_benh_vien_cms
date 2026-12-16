@@ -95,6 +95,140 @@ class BoVeBieuDo:
         ]
         return danh_sach_tep
 
+    def _ve_bieu_do_tong_quan_edv(
+        self,
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        ma_cho_ed: str,
+        thu_tu_co_mat: list[str],
+        dpi: int,
+    ) -> Path:
+        """Ve bieu do phan phoi OP_18b theo tung muc luu luong EDV."""
+        fig, ax = plt.subplots(figsize=(10.5, 6.2))
+        nguong = self._cau_hinh.nguong_cho_cao_phut
+
+        du_lieu_nhom = [
+            bang_ed.loc[bang_ed[ma_edv].astype(str) == muc, ma_cho_ed]
+            .dropna()
+            .to_numpy(dtype="float64")
+            for muc in thu_tu_co_mat
+        ]
+        vi_tri = list(range(len(thu_tu_co_mat)))
+        bang_mau = sns.color_palette("YlOrRd", n_colors=max(1, len(thu_tu_co_mat)))
+
+        bp = ax.boxplot(
+            du_lieu_nhom,
+            positions=vi_tri,
+            widths=0.52,
+            orientation="vertical",
+            patch_artist=True,
+            showfliers=True,
+            flierprops={
+                "marker": "o",
+                "markersize": 2.5,
+                "alpha": 0.35,
+                "markerfacecolor": "#666666",
+                "markeredgecolor": "none",
+            },
+            medianprops={"color": "#1D1D1D", "linewidth": 2.0},
+            whiskerprops={"color": "#555555", "linewidth": 1.1},
+            capprops={"color": "#555555", "linewidth": 1.1},
+        )
+        for hop, mau in zip(bp["boxes"], bang_mau):
+            hop.set_facecolor(mau)
+            hop.set_edgecolor("#444444")
+            hop.set_linewidth(1.0)
+
+        thong_ke = self._phan_tich.tong_hop(bang_ed, [ma_edv])
+        trung_vi_theo_muc: dict[str, float] = {}
+        y_max = float(bang_ed[ma_cho_ed].max())
+        ax.set_ylim(bottom=0, top=max(y_max * 1.32, nguong * 1.18, 10.0))
+
+        trung_vi_x: list[int] = []
+        trung_vi_y: list[float] = []
+        for idx, muc in enumerate(thu_tu_co_mat):
+            dong = thong_ke[thong_ke[ma_edv] == muc]
+            if dong.empty:
+                continue
+            tv = float(dong["trung_vi"].iloc[0])
+            iqr_val = float(dong["iqr"].iloc[0])
+            n_val = int(dong["so_benh_vien"].iloc[0])
+            trung_vi_theo_muc[muc] = tv
+            trung_vi_x.append(idx)
+            trung_vi_y.append(tv)
+            ax.text(
+                idx,
+                y_max * 1.01,
+                f"n={n_val}\nMed={tv:.1f}\nIQR={iqr_val:.1f}",
+                ha="center",
+                va="bottom",
+                fontsize=8.5,
+                bbox={
+                    "boxstyle": "round,pad=0.25",
+                    "facecolor": "#FFF8E7",
+                    "edgecolor": "#D6C49A",
+                    "alpha": 0.92,
+                },
+            )
+
+        if len(trung_vi_x) >= 2:
+            ax.plot(
+                trung_vi_x,
+                trung_vi_y,
+                color="#8B0000",
+                marker="D",
+                markersize=5.5,
+                linewidth=2.0,
+                label="Đường nối trung vị OP_18b",
+                zorder=5,
+            )
+
+        ax.axhline(
+            nguong,
+            color="#2B6CB0",
+            linestyle="--",
+            linewidth=1.3,
+            label=f"Ngưỡng chờ cao ({nguong:.0f} phút)",
+        )
+
+        if len(thu_tu_co_mat) >= 2:
+            muc_dau = thu_tu_co_mat[0]
+            muc_cuoi = thu_tu_co_mat[-1]
+            if muc_dau in trung_vi_theo_muc and muc_cuoi in trung_vi_theo_muc:
+                tv_dau = trung_vi_theo_muc[muc_dau]
+                tv_cuoi = trung_vi_theo_muc[muc_cuoi]
+                chenh = tv_cuoi - tv_dau
+                phan_tram = (chenh / tv_dau * 100.0) if tv_dau > 0 else 0.0
+                ax.text(
+                    0.02,
+                    0.94,
+                    f"Mức tăng {muc_dau} -> {muc_cuoi}: "
+                    f"{chenh:+.1f} phút ({phan_tram:+.1f}%)",
+                    transform=ax.transAxes,
+                    va="top",
+                    fontsize=9.0,
+                    fontweight="bold",
+                    color="#7B1E1E",
+                    bbox={
+                        "boxstyle": "round,pad=0.3",
+                        "facecolor": "#FDECEC",
+                        "edgecolor": "#E0A0A0",
+                    },
+                )
+
+        ax.set_xticks(vi_tri)
+        ax.set_xticklabels(thu_tu_co_mat)
+        ax.legend(loc="lower right", fontsize=8.5, framealpha=0.92)
+        ax.set_title(
+            "Phân bố thời gian chờ cấp cứu (OP_18b) theo quy mô lưu lượng (EDV)",
+            fontsize=13,
+            fontweight="bold",
+            pad=14,
+        )
+        ax.set_xlabel("Quy mô lưu lượng khoa cấp cứu (EDV)", fontsize=11)
+        ax.set_ylabel("Thời gian chờ trung vị OP_18b (phút)", fontsize=11)
+        return self._luu_hinh(fig, thu_muc_ra / "01_thoi_gian_cho_theo_edv.png", dpi)
     def __repr__(self) -> str:
         ten_lop = type(self).__name__
         return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
