@@ -338,6 +338,134 @@ class BoVeBieuDo:
         )
         fig.tight_layout()
         return self._luu_hinh(fig, thu_muc_ra / "02_muc_tang_theo_so_huu.png", dpi)
+    def _ve_bieu_do_loai_hinh(
+        self,
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        ma_cho_ed: str,
+        thu_tu_co_mat: list[str],
+        dpi: int,
+    ) -> Path:
+        """Ve bieu do phan bo OP_18b va co cau luu luong theo Hospital Type."""
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6))
+        nguong = self._cau_hinh.nguong_cho_cao_phut
+
+        if "Hospital Type" not in bang_ed.columns:
+            ax1.text(0.5, 0.5, "Khong co cot Hospital Type", ha="center")
+            ax2.axis("off")
+            return self._luu_hinh(
+                fig, thu_muc_ra / "03_phan_bo_va_kiem_soat_theo_loai_hinh.png", dpi
+            )
+
+        ds_loai_hinh = sorted(bang_ed["Hospital Type"].dropna().unique().tolist())
+        bang_mau = sns.color_palette("Set2", n_colors=max(1, len(ds_loai_hinh)))
+        so_nhom = max(1, len(ds_loai_hinh))
+        do_rong_cum = 0.72
+        do_rong_hop = do_rong_cum / so_nhom
+
+        tay_cam_chu_giai: list[Patch] = []
+        for idx_lh, (loai_hinh, mau) in enumerate(zip(ds_loai_hinh, bang_mau)):
+            du_lieu_lh: list[object] = []
+            vi_tri_lh: list[float] = []
+            lech = (idx_lh - (so_nhom - 1) / 2.0) * do_rong_hop
+            for idx_edv, muc in enumerate(thu_tu_co_mat):
+                mang = (
+                    bang_ed.loc[
+                        (bang_ed["Hospital Type"] == loai_hinh)
+                        & (bang_ed[ma_edv].astype(str) == muc),
+                        ma_cho_ed,
+                    ]
+                    .dropna()
+                    .to_numpy(dtype="float64")
+                )
+                if len(mang) > 0:
+                    du_lieu_lh.append(mang)
+                    vi_tri_lh.append(idx_edv + lech)
+
+            if du_lieu_lh:
+                bp = ax1.boxplot(
+                    du_lieu_lh,
+                    positions=vi_tri_lh,
+                    widths=do_rong_hop * 0.85,
+                    orientation="vertical",
+                    patch_artist=True,
+                    showfliers=False,
+                    medianprops={"color": "#1D1D1D", "linewidth": 1.6},
+                    whiskerprops={"color": "#555555", "linewidth": 1.0},
+                    capprops={"color": "#555555", "linewidth": 1.0},
+                )
+                for hop in bp["boxes"]:
+                    hop.set_facecolor(mau)
+                    hop.set_edgecolor("#444444")
+                    hop.set_linewidth(0.8)
+            tay_cam_chu_giai.append(
+                Patch(facecolor=mau, edgecolor="#444444", label=str(loai_hinh))
+            )
+
+        ax1.axhline(
+            nguong,
+            color="#C53030",
+            linestyle="--",
+            linewidth=1.1,
+            alpha=0.8,
+        )
+        ax1.set_xticks(range(len(thu_tu_co_mat)))
+        ax1.set_xticklabels(thu_tu_co_mat)
+        ax1.set_title(
+            "Phân bố OP_18b theo EDV và loại hình bệnh viện",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax1.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax1.set_ylabel("Thời gian chờ OP_18b (phút)", fontsize=10.5)
+        _, y_max_1 = ax1.get_ylim()
+        ax1.set_ylim(0, max(y_max_1 * 1.15, nguong * 1.1, 10.0))
+        ax1.legend(
+            handles=tay_cam_chu_giai,
+            title="Hospital Type",
+            fontsize=8,
+            title_fontsize=9,
+            loc="upper left",
+        )
+
+        dem_nhom = (
+            bang_ed.groupby(["Hospital Type", ma_edv], observed=True)
+            .size()
+            .unstack(fill_value=0)
+        )
+        cot_co_mat = [c for c in thu_tu_co_mat if c in dem_nhom.columns]
+        dem_nhom = dem_nhom[cot_co_mat]
+        dem_nhom.plot(
+            kind="bar",
+            stacked=True,
+            colormap="YlOrRd",
+            edgecolor="#333333",
+            linewidth=0.5,
+            ax=ax2,
+        )
+        ax2.set_title(
+            "Cơ cấu quy mô EDV theo từng loại hình bệnh viện",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax2.set_xlabel("Loại hình bệnh viện", fontsize=10.5)
+        ax2.set_ylabel("Số lượng bệnh viện", fontsize=10.5)
+        for nhan in ax2.get_xticklabels():
+            nhan.set_rotation(15)
+            nhan.set_horizontalalignment("right")
+        ax2.legend(title="Mức EDV", fontsize=8.5, title_fontsize=9)
+
+        fig.suptitle(
+            "Khác biệt về cấu trúc quy mô và kiểm soát thời gian chờ theo Hospital Type",
+            fontsize=13.5,
+            fontweight="bold",
+            y=1.02,
+        )
+        fig.tight_layout()
+        return self._luu_hinh(
+            fig, thu_muc_ra / "03_phan_bo_va_kiem_soat_theo_loai_hinh.png", dpi
+        )
     def __repr__(self) -> str:
         ten_lop = type(self).__name__
         return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
