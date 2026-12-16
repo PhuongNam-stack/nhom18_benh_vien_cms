@@ -21,12 +21,12 @@ THU_MUC_SRC = GOC_DU_AN / "src"
 if str(THU_MUC_SRC) not in sys.path:
     sys.path.insert(0, str(THU_MUC_SRC))
 
-from phan_tich_benh_vien.bieu_do import BoVeBieuDo  # noqa: E402
-from phan_tich_benh_vien.cau_hinh import CauHinh  # noqa: E402
-from phan_tich_benh_vien.lam_sach import BoLamSachYTe  # noqa: E402
-from phan_tich_benh_vien.lop_co_so import LoiDuLieuBenhVienError  # noqa: E402
-from phan_tich_benh_vien.nap import BoHopNhatDuLieu  # noqa: E402
-# from phan_tich_benh_vien.phan_tich import PhanTichBenhVien  # noqa: E402
+from phan_tich_benh_vien.bieu_do import BoVeBieuDo
+from phan_tich_benh_vien.cau_hinh import CauHinh
+from phan_tich_benh_vien.lam_sach import BoLamSachYTe
+from phan_tich_benh_vien.lop_co_so import LoiDuLieuBenhVienError
+from phan_tich_benh_vien.nap import BoHopNhatDuLieu
+from phan_tich_benh_vien.phan_tich import PhanTichBenhVien
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -99,6 +99,62 @@ def _chuyen_duong_dan_tuong_doi(duong_dan: Path, goc: Path) -> str:
         return duong_dan.as_posix()
 
 
+def _xay_dung_ket_qua_tom_tat(bao_cao: dict[str, Any]) -> dict[str, Any]:
+    """Trich xuat cac khoa vo huong va chuoi tra loi cau hoi cho tom_tat.json."""
+    tong_quan = bao_cao["tong_quan"]
+    so_huu_dn = bao_cao["theo_so_huu"]["diem_nhan"]
+    loai_hinh_ct = bao_cao["theo_loai_hinh"]["nhom_chi_tiet"]
+    loai_hinh_dn = bao_cao["theo_loai_hinh"]["diem_nhan"]
+
+    ket_qua: dict[str, Any] = {
+        "so_benh_vien_hop_le": tong_quan["tong_benh_vien_hop_le"],
+        "trung_vi_low_phut": tong_quan["trung_vi_low"],
+        "trung_vi_very_high_phut": tong_quan["trung_vi_very_high"],
+        "tang_low_len_very_high_phut": tong_quan["tang_phut_low_len_very_high"],
+        "tang_phan_tram": tong_quan["tang_phan_tram_low_len_very_high"],
+        "iqr_low_phut": tong_quan["iqr_low"],
+        "iqr_very_high_phut": tong_quan["iqr_very_high"],
+        "p90_low_phut": tong_quan["p90_low"],
+        "p90_very_high_phut": tong_quan["p90_very_high"],
+        "ty_le_vuot_180p_low": tong_quan["ty_le_vuot_nguong_low"],
+        "ty_le_vuot_180p_very_high": tong_quan["ty_le_vuot_nguong_very_high"],
+    }
+
+    if "nhom_tang_it_nhat" in so_huu_dn:
+        ket_qua["so_huu_tang_it_nhat"] = so_huu_dn["nhom_tang_it_nhat"]["nhom"]
+        ket_qua["so_huu_tang_it_nhat_phut"] = so_huu_dn["nhom_tang_it_nhat"][
+            "tang_phut"
+        ]
+    if "nhom_tang_nhieu_nhat" in so_huu_dn:
+        ket_qua["so_huu_tang_nhieu_nhat"] = so_huu_dn["nhom_tang_nhieu_nhat"]["nhom"]
+        ket_qua["so_huu_tang_nhieu_nhat_phut"] = so_huu_dn["nhom_tang_nhieu_nhat"][
+            "tang_phut"
+        ]
+    if "kiem_soat_tot_nhat_very_high" in so_huu_dn:
+        tot = so_huu_dn["kiem_soat_tot_nhat_very_high"]
+        ket_qua["so_huu_kiem_soat_tot_nhat_very_high"] = tot["nhom"]
+        ket_qua["so_huu_kiem_soat_tot_nhat_trung_vi_phut"] = tot["trung_vi"]
+        ket_qua["so_huu_kiem_soat_tot_nhat_iqr_phut"] = tot["iqr"]
+
+    ket_qua["loai_hinh_khong_co_qua_tai_cao"] = ", ".join(
+        loai_hinh_dn.get("nhom_khong_co_qua_tai_cao", [])
+    )
+    for muc in loai_hinh_ct:
+        if muc["nhom"] == "Acute Care Hospitals":
+            ket_qua["acute_care_tang_phut"] = muc["tang_phut_low_len_very_high"]
+            ket_qua["acute_care_trung_vi_very_high_phut"] = muc[
+                "trung_vi_o_qua_tai_cao_nhat"
+            ]
+        elif muc["nhom"] == "Critical Access Hospitals":
+            ket_qua["critical_access_so_benh_vien"] = muc["tong_benh_vien"]
+            ket_qua["critical_access_trung_vi_low_phut"] = muc["trung_vi_theo_edv"].get(
+                "low"
+            )
+
+    ket_qua["tom_tat_ket_luan"] = bao_cao["tom_tat_ket_luan"]
+    return ket_qua
+
+
 class QuyTrinhDuAn:
     """Lop dieu phoi quy trinh xu ly du lieu mot chieu bang quan he chua.
 
@@ -127,7 +183,7 @@ class QuyTrinhDuAn:
         """
         self._cau_hinh: CauHinh = cau_hinh
         self._bo_lam_sach: BoLamSachYTe = BoLamSachYTe(cau_hinh)
-        self._bo_phan_tich = None
+        self._bo_phan_tich: PhanTichBenhVien = PhanTichBenhVien(cau_hinh)
         self._bo_ve: BoVeBieuDo = BoVeBieuDo(cau_hinh)
         self._goc_du_an: Path = (
             goc_du_an if goc_du_an is not None else cau_hinh.giai_quyet_duong_dan(".")
@@ -235,21 +291,20 @@ class QuyTrinhDuAn:
                 ensure_ascii=False,
             )
 
-        if self._bo_phan_tich is not None:
-            muc_pt = self._cau_hinh.lay_muc("phan_tich")
-            muc_ls = self._cau_hinh.lay_muc("lam_sach")
-            anh_xa_nhom = muc_ls.get("nhom_so_huu", {})
-            bang_ed = self._bo_phan_tich.chuan_bi_bang_ed(
-                df_sach,
-                ma_edv=str(muc_pt.get("ma_edv", "EDV")),
-                ma_cho_ed=str(muc_pt.get("ma_cho_ed", "OP_18b")),
-                thu_tu_edv=self._cau_hinh.thu_tu_edv,
-                khoa_ghep=self._cau_hinh.khoa_ghep,
-                anh_xa_nhom_so_huu=(
-                    anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None
-                ),
-            )
-            bang_ed.to_csv(tep_ed, index=False)
+        muc_pt = self._cau_hinh.lay_muc("phan_tich")
+        muc_ls = self._cau_hinh.lay_muc("lam_sach")
+        anh_xa_nhom = muc_ls.get("nhom_so_huu", {})
+        bang_ed = self._bo_phan_tich.chuan_bi_bang_ed(
+            df_sach,
+            ma_edv=str(muc_pt.get("ma_edv", "EDV")),
+            ma_cho_ed=str(muc_pt.get("ma_cho_ed", "OP_18b")),
+            thu_tu_edv=self._cau_hinh.thu_tu_edv,
+            khoa_ghep=self._cau_hinh.khoa_ghep,
+            anh_xa_nhom_so_huu=(
+                anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None
+            ),
+        )
+        bang_ed.to_csv(tep_ed, index=False)
 
         so_bi_loai = max(0, len(df_tho) - len(df_sach))
         self._logger.info(
@@ -280,6 +335,137 @@ class QuyTrinhDuAn:
             dtype={self._cau_hinh.khoa_ghep: str, "ZIP Code": str, "Score": str},
             low_memory=False,
         )
+
+    def chay_phan_tich(
+        self,
+        df_sach: pd.DataFrame | None = None,
+        thong_ke_ls: dict[str, int] | None = None,
+        so_dong_tho: int | None = None,
+    ) -> tuple[pd.DataFrame, list[str]]:
+        """Thuc thi giai doan tong hop bang CSV va cap nhat ket_qua/tom_tat.json.
+
+        Tham so:
+            df_sach: DataFrame da lam sach; neu None se doc tu tep processed.
+            thong_ke_ls: Tu dien thong ke lam sach (4 khoa).
+            so_dong_tho: So dong tho truoc lam sach.
+
+        Tra ve:
+            Cap (df_sach, danh_sach_duong_dan_bang).
+
+        Ngoai le:
+            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+        """
+        bat_dau = datetime.now().isoformat(timespec="seconds")
+        muc_dl = self._cau_hinh.lay_muc("du_lieu")
+        muc_ra = self._cau_hinh.lay_muc("dau_ra")
+        muc_da = self._cau_hinh.lay_muc("du_an")
+
+        tep_hop_nhat = self._cau_hinh.giai_quyet_duong_dan(
+            muc_dl.get("tep_hop_nhat", "data/interim/du_lieu_hop_nhat.csv")
+        )
+        thu_muc_bang = self._cau_hinh.giai_quyet_duong_dan(
+            muc_ra.get("thu_muc_bang", "ket_qua/bang")
+        )
+        tep_tom_tat = self._cau_hinh.giai_quyet_duong_dan(
+            muc_ra.get("tep_tom_tat", "ket_qua/tom_tat.json")
+        )
+
+        if df_sach is None:
+            df_sach = self._doc_df_sach_tu_tep()
+
+        tep_tk_ls = tep_hop_nhat.parent / "thong_ke_lam_sach.json"
+        if so_dong_tho is None or thong_ke_ls is None:
+            if tep_tk_ls.is_file():
+                with tep_tk_ls.open("r", encoding="utf-8") as tep_tk:
+                    du_lieu_tk = json.load(tep_tk)
+                so_dong_tho = int(du_lieu_tk["so_dong_tho"])
+                thong_ke_ls = dict(du_lieu_tk["thong_ke_lam_sach"])
+            elif tep_hop_nhat.is_file():
+                df_tho_doc = pd.read_csv(tep_hop_nhat, dtype=str, keep_default_na=True)
+                so_dong_tho = len(df_tho_doc)
+                thong_ke_ls = self._bo_lam_sach.thong_ke_lam_sach(df_tho_doc, df_sach)
+            else:
+                so_dong_tho = len(df_sach)
+                thong_ke_ls = {
+                    "gia_tri_thieu": 0,
+                    "ban_ghi_trung": 0,
+                    "kieu_sai": 0,
+                    "danh_muc_chuan_hoa": 0,
+                }
+
+        thu_muc_bang.mkdir(parents=True, exist_ok=True)
+        bang_edv = self._bo_phan_tich.tong_hop(df_sach, theo=["EDV"])
+        bang_so_huu = self._bo_phan_tich.tong_hop(
+            df_sach, theo=["Hospital Ownership", "EDV"]
+        )
+        bang_loai_hinh = self._bo_phan_tich.tong_hop(
+            df_sach, theo=["Hospital Type", "EDV"]
+        )
+
+        tep_bang = [
+            thu_muc_bang / "tong_hop_edv.csv",
+            thu_muc_bang / "tong_hop_so_huu.csv",
+            thu_muc_bang / "tong_hop_loai_hinh.csv",
+        ]
+        bang_edv.to_csv(tep_bang[0], index=False)
+        bang_so_huu.to_csv(tep_bang[1], index=False)
+        bang_loai_hinh.to_csv(tep_bang[2], index=False)
+
+        bao_cao = self._bo_phan_tich.tra_loi_cau_hoi(df_sach)
+        so_bv_hop_le = int(bao_cao["tong_quan"]["tong_benh_vien_hop_le"])
+        so_bv_tong = (
+            int(df_sach[self._cau_hinh.khoa_ghep].nunique())
+            if self._cau_hinh.khoa_ghep in df_sach.columns
+            else len(df_sach)
+        )
+        so_bv_loai = max(0, so_bv_tong - so_bv_hop_le)
+
+        ds_bang = [_chuyen_duong_dan_tuong_doi(p, self._goc_du_an) for p in tep_bang]
+        thu_muc_hinh = self._cau_hinh.giai_quyet_duong_dan(
+            muc_ra.get("thu_muc_hinh", "ket_qua/hinh")
+        )
+        ds_hinh_hien_co = (
+            [
+                _chuyen_duong_dan_tuong_doi(p, self._goc_du_an)
+                for p in sorted(thu_muc_hinh.glob("*.png"))
+            ]
+            if thu_muc_hinh.is_dir()
+            else []
+        )
+
+        tom_tat: dict[str, Any] = {
+            "nhom": str(muc_da.get("nhom", "18")),
+            "thanh_vien": list(muc_da.get("thanh_vien", [])),
+            "cau_hoi": str(muc_da.get("cau_hoi", "")),
+            "nguon_du_lieu": list(muc_dl.get("nguon_du_lieu", [])),
+            "so_dong_tho": int(so_dong_tho),
+            "so_dong_sach": int(len(df_sach)),
+            "thong_ke_lam_sach": thong_ke_ls,
+            "ket_qua": _xay_dung_ket_qua_tom_tat(bao_cao),
+            "hinh": ds_hinh_hien_co,
+            "bang": ds_bang,
+            "seed": self._cau_hinh.seed,
+            "phien_ban_python": platform.python_version(),
+            "thoi_gian_chay_giay": round(
+                time.perf_counter() - self._thoi_gian_bat_dau, 2
+            ),
+        }
+
+        tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
+        with tep_tom_tat.open("w", encoding="utf-8") as tep_json:
+            json.dump(tom_tat, tep_json, ensure_ascii=False, indent=2)
+
+        self._logger.info(
+            "[phan-tich] bat_dau=%s | dong_vao=%d (benh_vien=%d) | dong_ra=%d | "
+            "dong_bi_loai=%d | ly_do=benh vien khong co dong thoi EDV va OP_18b hop le",
+            bat_dau,
+            len(df_sach),
+            so_bv_tong,
+            so_bv_hop_le,
+            so_bv_loai,
+        )
+        sys.stdout.write("[xong] phan-tich\n")
+        return df_sach, ds_bang
 
     def chay_bieu_do(self, df_sach: pd.DataFrame | None = None) -> list[Path]:
         """Thuc thi giai doan ve cac bieu do PNG va xuat/cap nhat ket_qua/tom_tat.json.
