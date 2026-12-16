@@ -1,4 +1,4 @@
-﻿"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu theo quy mo luu luong."""
+"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu theo quy mo luu luong."""
 
 from __future__ import annotations
 
@@ -40,73 +40,16 @@ class BoVeBieuDo:
         return duong_dan
 
     @staticmethod
-    def _chuan_hoa_ma_bv(series: pd.Series) -> pd.Series:
-        s = series.astype(str).str.strip()
-        return s.map(lambda x: x.lstrip("0") or "0" if x.isdigit() else x)
-
-    @classmethod
-    def _bo_sung_thong_tin_benh_vien(
-        cls,
-        df: pd.DataFrame,
-        kg: str,
-        df_benh_vien: pd.DataFrame | None = None,
-    ) -> pd.DataFrame:
-        if kg not in df.columns:
-            return df
-
-        phu_cols = ["Hospital Type", "Hospital Ownership", "State"]
-        thieu_cot = [c for c in phu_cols if c not in df.columns]
-        thieu_gia_tri = [
-            c
-            for c in phu_cols
-            if c in df.columns
-            and (
-                df[c].isna().all()
-                or df[c].dropna().astype(str).str.strip().eq("").all()
-            )
-        ]
-        if not thieu_cot and not thieu_gia_tri:
-            return df
-
-        nguon = df_benh_vien
-        if nguon is None:
-            tep_mac_dinh = Path("data/raw/Hospital_General_Information.csv")
-            if tep_mac_dinh.exists():
-                nguon = pd.read_csv(tep_mac_dinh, dtype=str)
-
-        if nguon is None or nguon.empty or kg not in nguon.columns:
-            return df
-
-        cot_can_lay = [c for c in phu_cols if c in nguon.columns]
-        if not cot_can_lay:
-            return df
-
-        bang_phu = nguon[[kg, *cot_can_lay]].copy()
-        bang_phu["_ma_bv_key"] = cls._chuan_hoa_ma_bv(bang_phu[kg])
-        bang_phu = bang_phu.drop(columns=[kg]).drop_duplicates("_ma_bv_key")
-
-        ket_qua = df.copy()
-        ket_qua["_ma_bv_key"] = cls._chuan_hoa_ma_bv(ket_qua[kg])
-        ket_qua = ket_qua.merge(
-            bang_phu, on="_ma_bv_key", how="left", suffixes=("", "_bv")
-        )
-
-        for c in cot_can_lay:
-            c_bv = f"{c}_bv"
-            if c_bv in ket_qua.columns:
-                if c in ket_qua.columns:
-                    ket_qua[c] = ket_qua[c].fillna(ket_qua[c_bv])
-                else:
-                    ket_qua[c] = ket_qua[c_bv]
-                ket_qua = ket_qua.drop(columns=[c_bv])
-
-        return ket_qua.drop(columns=["_ma_bv_key"])
+    def _thong_ke_nhom(series: pd.Series) -> tuple[int, float, float]:
+        s = pd.to_numeric(series, errors="coerce").dropna()
+        if s.empty:
+            return 0, float("nan"), float("nan")
+        return int(len(s)), float(s.median()), float(s.quantile(0.75) - s.quantile(0.25))
 
     @staticmethod
     def _lay_bang(
         df: pd.DataFrame, edv: str, cho: str, kg: str
     ) -> pd.DataFrame:
-        """Trích xuất bảng ghép quy mô lưu lượng và thời gian chờ từ bảng dữ liệu."""
         if "Measure ID" in df.columns and "Score" in df.columns:
             ed_df = df[df["Measure ID"].astype(str) == edv][[kg, "Score"]].rename(
                 columns={"Score": edv}
@@ -123,79 +66,12 @@ class BoVeBieuDo:
 
         return pd.DataFrame()
 
-    @classmethod
-    def _chuan_bi_bang_ed(
-        cls,
-        df: pd.DataFrame,
-        edv: str,
-        cho: str,
-        thu_tu: list[str],
-        kg: str,
-        df_benh_vien: pd.DataFrame | None = None,
-    ) -> pd.DataFrame:
-        """Làm sạch kiểu dữ liệu, lọc nhóm lưu lượng hợp lệ và ghép thuộc tính bệnh viện."""
-        if df.empty:
-            return pd.DataFrame()
-
-        df_day_du = cls._bo_sung_thong_tin_benh_vien(df, kg, df_benh_vien)
-        bang = cls._lay_bang(df_day_du, edv, cho, kg)
-        if bang.empty:
-            return pd.DataFrame()
-
-        bang[edv] = bang[edv].astype(str).str.strip()
-        bang[cho] = pd.to_numeric(bang[cho], errors="coerce")
-        bang = bang.dropna(subset=[edv, cho]).loc[lambda d: d[edv].isin(thu_tu)]
-
-        phu_cols = [
-            c
-            for c in ("Hospital Type", "Hospital Ownership", "State")
-            if c in df_day_du.columns
-        ]
-        if (
-            not bang.empty
-            and phu_cols
-            and kg in df_day_du.columns
-            and kg in bang.columns
-        ):
-            bang = bang.merge(
-                df_day_du[[kg, *phu_cols]].drop_duplicates(kg),
-                on=kg,
-                how="left",
-            )
-
-        return bang
-
-    @staticmethod
-    def _tong_hop_nhom(
-        bang: pd.DataFrame,
-        nhom: list[str],
-        cho: str,
-        kg: str,
-    ) -> pd.DataFrame:
-        rows: list[dict[str, object]] = []
-        for keys, grp in bang.groupby(nhom, observed=False):
-            ks = keys if isinstance(keys, tuple) else (keys,)
-            s = grp[cho].dropna()
-            if not s.empty:
-                rows.append(
-                    {
-                        **dict(zip(nhom, ks)),
-                        "so_benh_vien": (
-                            int(grp[kg].nunique()) if kg in grp.columns else len(s)
-                        ),
-                        "trung_vi": float(s.median()),
-                        "iqr": float(s.quantile(0.75) - s.quantile(0.25)),
-                    }
-                )
-        return pd.DataFrame(rows)
-
     def _ve_bieu_do_tong_quan_edv(
         self,
         bang: pd.DataFrame,
         ra: Path,
         edv: str,
         cho: str,
-        kg: str,
         co_mat: list[str],
         dpi: int,
     ) -> Path:
@@ -234,7 +110,6 @@ class BoVeBieuDo:
             hop.set_edgecolor("#444444")
             hop.set_linewidth(1.0)
 
-        thong_ke = self._tong_hop_nhom(bang, [edv], cho, kg)
         trung_vi_theo_muc: dict[str, float] = {}
         y_max = float(bang[cho].max()) if not bang.empty else 0.0
         ax.set_ylim(bottom=0, top=max(y_max * 1.32, nguong * 1.18, 10.0))
@@ -242,12 +117,11 @@ class BoVeBieuDo:
         trung_vi_x: list[int] = []
         trung_vi_y: list[float] = []
         for idx, muc in enumerate(co_mat):
-            dong = thong_ke[thong_ke[edv].astype(str) == muc]
-            if dong.empty:
+            n_val, tv, iqr_val = self._thong_ke_nhom(
+                bang.loc[bang[edv].astype(str) == muc, cho]
+            )
+            if n_val == 0 or np.isnan(tv):
                 continue
-            tv = float(dong["trung_vi"].iloc[0])
-            iqr_val = float(dong["iqr"].iloc[0])
-            n_val = int(dong["so_benh_vien"].iloc[0])
             trung_vi_theo_muc[muc] = tv
             trung_vi_x.append(idx)
             trung_vi_y.append(tv)
@@ -376,7 +250,6 @@ class BoVeBieuDo:
         ra: Path,
         edv: str,
         cho: str,
-        kg: str,
         co_mat: list[str],
         dpi: int,
     ) -> Path:
@@ -391,25 +264,27 @@ class BoVeBieuDo:
             )
             sub = sub[sub["Hospital Ownership"] != ""]
             if not sub.empty:
-                tk = self._tong_hop_nhom(sub, ["Hospital Ownership", edv], cho, kg)
-                if not tk.empty:
-                    piv = tk.pivot(
-                        index="Hospital Ownership", columns=edv, values="trung_vi"
+                piv = sub.pivot_table(
+                    index="Hospital Ownership",
+                    columns=edv,
+                    values=cho,
+                    aggfunc="median",
+                    observed=False,
+                )
+                cols = [c for c in co_mat if c in piv.columns]
+                matran = piv[cols] if cols else piv
+                if not matran.empty and not matran.isna().all().all():
+                    sns.heatmap(
+                        matran,
+                        annot=True,
+                        fmt=".1f",
+                        cmap="YlOrRd",
+                        linewidths=0.5,
+                        linecolor="#FFFFFF",
+                        cbar_kws={"label": "Trung vị thời gian chờ (phút)"},
+                        ax=ax,
                     )
-                    cols = [c for c in co_mat if c in piv.columns]
-                    matran = piv[cols] if cols else piv
-                    if not matran.empty and not matran.isna().all().all():
-                        sns.heatmap(
-                            matran,
-                            annot=True,
-                            fmt=".1f",
-                            cmap="YlOrRd",
-                            linewidths=0.5,
-                            linecolor="#FFFFFF",
-                            cbar_kws={"label": "Trung vị thời gian chờ (phút)"},
-                            ax=ax,
-                        )
-                        da_ve = True
+                    da_ve = True
 
         if not da_ve:
             ax.text(
@@ -443,7 +318,6 @@ class BoVeBieuDo:
         ra: Path,
         edv: str,
         cho: str,
-        kg: str,
         co_mat: list[str],
         dpi: int,
     ) -> Path:
@@ -451,10 +325,13 @@ class BoVeBieuDo:
 
         if "State" in bang.columns and len(co_mat) >= 2:
             thap, cao = co_mat[0], co_mat[-1]
-            tk = self._tong_hop_nhom(
-                bang.dropna(subset=["State"]), ["State", edv], cho, kg
+            piv = bang.dropna(subset=["State"]).pivot_table(
+                index="State",
+                columns=edv,
+                values=cho,
+                aggfunc="median",
+                observed=False,
             )
-            piv = tk.pivot(index="State", columns=edv, values="trung_vi")
 
             if {thap, cao}.issubset(piv.columns):
                 ss = (
@@ -507,19 +384,7 @@ class BoVeBieuDo:
         thu_muc_ra: str | Path,
         df_benh_vien: pd.DataFrame | None = None,
     ) -> list[Path]:
-        """Tạo và lưu đủ 4 biểu đồ phân tích thời gian chờ cấp cứu theo lưu lượng.
-
-        Tham số:
-            df: DataFrame dữ liệu đã qua bước làm sạch.
-            thu_muc_ra: Thư mục đích để lưu các tệp ảnh PNG.
-            df_benh_vien: DataFrame thông tin bệnh viện bổ sung (tùy chọn).
-
-        Trả về:
-            Danh sách đường dẫn các tệp biểu đồ PNG đã xuất.
-
-        Ngoại lệ:
-            BangRongError: Nếu DataFrame đầu vào rỗng hoặc không có dữ liệu hợp lệ.
-        """
+        """Tạo và lưu đủ 4 biểu đồ phân tích thời gian chờ cấp cứu theo lưu lượng."""
         if df.empty:
             raise BangRongError("DataFrame rỗng.")
 
@@ -530,9 +395,44 @@ class BoVeBieuDo:
         tt = list(self._cau_hinh.thu_tu_edv)
         dpi = int(self._cau_hinh.dpi_bieu_do)
 
-        bang = self._chuan_bi_bang_ed(df, edv, cho, tt, kg, df_benh_vien)
+        bang = self._lay_bang(df, edv, cho, kg)
         if bang.empty:
             raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
+
+        bang[edv] = bang[edv].astype(str).str.strip()
+        bang[cho] = pd.to_numeric(bang[cho], errors="coerce")
+        bang = bang.dropna(subset=[edv, cho]).loc[lambda d: d[edv].isin(tt)]
+        if bang.empty:
+            raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
+
+        phu_cols = [
+            c
+            for c in ("Hospital Type", "Hospital Ownership", "State")
+            if c in df.columns
+        ]
+        if phu_cols and kg in df.columns and kg in bang.columns:
+            bang = bang.merge(
+                df[[kg, *phu_cols]].drop_duplicates(kg),
+                on=kg,
+                how="left",
+            )
+        elif (
+            df_benh_vien is not None
+            and not df_benh_vien.empty
+            and kg in df_benh_vien.columns
+            and kg in bang.columns
+        ):
+            bv_cols = [
+                c
+                for c in ("Hospital Type", "Hospital Ownership", "State")
+                if c in df_benh_vien.columns
+            ]
+            if bv_cols:
+                bang = bang.merge(
+                    df_benh_vien[[kg, *bv_cols]].drop_duplicates(kg),
+                    on=kg,
+                    how="left",
+                )
 
         ra = Path(thu_muc_ra)
         ra.mkdir(parents=True, exist_ok=True)
@@ -540,12 +440,10 @@ class BoVeBieuDo:
         co_mat = [m for m in tt if m in set(bang[edv].astype(str).unique())]
 
         return [
-            self._ve_bieu_do_tong_quan_edv(bang, ra, edv, cho, kg, co_mat, dpi),
+            self._ve_bieu_do_tong_quan_edv(bang, ra, edv, cho, co_mat, dpi),
             self._ve_faceted_boxplot_loai_hinh(bang, ra, edv, cho, co_mat, dpi),
-            self._ve_heatmap_trung_vi_so_huu(bang, ra, edv, cho, kg, co_mat, dpi),
-            self._ve_dumbbell_chenh_lech_state(
-                bang, ra, edv, cho, kg, co_mat, dpi
-            ),
+            self._ve_heatmap_trung_vi_so_huu(bang, ra, edv, cho, co_mat, dpi),
+            self._ve_dumbbell_chenh_lech_state(bang, ra, edv, cho, co_mat, dpi),
         ]
 
     def __repr__(self) -> str:
@@ -559,17 +457,5 @@ def ve_bieu_do(
     thu_muc_ra: str | Path,
     df_benh_vien: pd.DataFrame | None = None,
 ) -> list[Path]:
-    """Hàm tiện ích khởi tạo BoVeBieuDo mặc định và xuất 4 biểu đồ PNG.
-
-    Tham số:
-        df: DataFrame dữ liệu đã qua bước làm sạch.
-        thu_muc_ra: Thư mục đích để lưu các tệp ảnh PNG.
-        df_benh_vien: DataFrame thông tin bệnh viện bổ sung (tùy chọn).
-
-    Trả về:
-        Danh sách đường dẫn các tệp biểu đồ PNG đã xuất.
-
-    Ngoại lệ:
-        BangRongError: Nếu DataFrame đầu vào rỗng hoặc không có dữ liệu hợp lệ.
-    """
+    """Hàm tiện ích khởi tạo BoVeBieuDo mặc định và xuất 4 biểu đồ PNG."""
     return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra, df_benh_vien)
