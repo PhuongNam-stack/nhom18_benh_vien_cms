@@ -229,6 +229,115 @@ class BoVeBieuDo:
         ax.set_xlabel("Quy mô lưu lượng khoa cấp cứu (EDV)", fontsize=11)
         ax.set_ylabel("Thời gian chờ trung vị OP_18b (phút)", fontsize=11)
         return self._luu_hinh(fig, thu_muc_ra / "01_thoi_gian_cho_theo_edv.png", dpi)
+    def _ve_bieu_do_so_huu(
+        self,
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        thu_tu_co_mat: list[str],
+        dpi: int,
+    ) -> Path:
+        """Ve bieu do quy dao va muc tang thoi gian cho theo Hospital Ownership."""
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.5))
+
+        if "Hospital Ownership" not in bang_ed.columns:
+            ax1.text(0.5, 0.5, "Khong co cot Hospital Ownership", ha="center")
+            ax2.axis("off")
+            return self._luu_hinh(fig, thu_muc_ra / "02_muc_tang_theo_so_huu.png", dpi)
+
+        bang_nhom = self._phan_tich.tong_hop(bang_ed, ["Hospital Ownership", ma_edv])
+        pivot_tv = bang_nhom.pivot(
+            index="Hospital Ownership", columns=ma_edv, values="trung_vi"
+        )
+        cot_ton_tai = [c for c in thu_tu_co_mat if c in pivot_tv.columns]
+        pivot_tv = pivot_tv[cot_ton_tai]
+
+        for nhom, dong in pivot_tv.iterrows():
+            dong_hop_le = dong.dropna()
+            if dong_hop_le.empty:
+                continue
+            ax1.plot(
+                dong_hop_le.index.tolist(),
+                dong_hop_le.values.tolist(),
+                marker="o",
+                linewidth=2,
+                label=str(nhom),
+            )
+
+        ax1.set_title(
+            "Trung vị OP_18b qua các mức EDV theo hình thức sở hữu",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax1.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax1.set_ylabel("Thời gian chờ trung vị (phút)", fontsize=10.5)
+        _, y_max = ax1.get_ylim()
+        ax1.set_ylim(0, max(y_max * 1.32, 10.0))
+        ax1.legend(
+            loc="upper left",
+            ncol=2,
+            fontsize=7.0,
+            framealpha=0.92,
+            title="Hospital Ownership",
+            title_fontsize=8.0,
+        )
+
+        muc_thap = thu_tu_co_mat[0]
+        muc_cao_nhat = thu_tu_co_mat[-1]
+        if muc_thap in pivot_tv.columns and muc_cao_nhat in pivot_tv.columns:
+            delta_s = (pivot_tv[muc_cao_nhat] - pivot_tv[muc_thap]).dropna().sort_values()
+        else:
+            delta_s = pd.Series(dtype="float64")
+
+        if not delta_s.empty:
+            mau_sac = [
+                "#2A9D8F" if gt < delta_s.median() else "#E76F51"
+                for gt in delta_s.values
+            ]
+            bars = ax2.barh(
+                delta_s.index.tolist(),
+                delta_s.values.tolist(),
+                color=mau_sac,
+                edgecolor="#333333",
+                linewidth=0.5,
+            )
+            ax2.axvline(0, color="#444444", linewidth=0.9, linestyle="--")
+            for bar in bars:
+                rong = bar.get_width()
+                ax2.text(
+                    rong + (1.5 if rong >= 0 else -1.5),
+                    bar.get_y() + bar.get_height() / 2,
+                    f"{rong:+.1f}p",
+                    va="center",
+                    ha="left" if rong >= 0 else "right",
+                    fontsize=8.5,
+                )
+            x_min, x_max = ax2.get_xlim()
+            ax2.set_xlim(x_min - 5, x_max + 20)
+        else:
+            ax2.text(
+                0.5,
+                0.5,
+                f"Khong du du lieu so sanh {muc_thap} -> {muc_cao_nhat}",
+                ha="center",
+                va="center",
+            )
+
+        ax2.set_title(
+            f"Mức tăng trung vị OP_18b ({muc_thap} -> {muc_cao_nhat})",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax2.set_xlabel("Chênh lệch thời gian chờ (phút)", fontsize=10.5)
+
+        fig.suptitle(
+            "So sánh mức tăng thời gian chờ cấp cứu giữa các hình thức sở hữu",
+            fontsize=13.5,
+            fontweight="bold",
+            y=1.02,
+        )
+        fig.tight_layout()
+        return self._luu_hinh(fig, thu_muc_ra / "02_muc_tang_theo_so_huu.png", dpi)
     def __repr__(self) -> str:
         ten_lop = type(self).__name__
         return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
