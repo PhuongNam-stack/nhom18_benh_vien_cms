@@ -138,25 +138,18 @@ class PhanTichBenhVien:
         if ma_edv in df.columns and ma_cho_ed in df.columns:
             bang_ed = df.copy()
             bang_ed[ma_edv] = (
-                bang_ed[ma_edv]
-                .astype("object")
-                .where(bang_ed[ma_edv].notna(), np.nan)
+                bang_ed[ma_edv].astype("object").where(bang_ed[ma_edv].notna(), np.nan)
             )
             mask_str = bang_ed[ma_edv].notna()
             bang_ed.loc[mask_str, ma_edv] = (
-                bang_ed.loc[mask_str, ma_edv]
-                .astype(str)
-                .str.strip()
-                .str.lower()
+                bang_ed.loc[mask_str, ma_edv].astype(str).str.strip().str.lower()
             )
             bang_ed[ma_cho_ed] = pd.to_numeric(
                 bang_ed[ma_cho_ed], errors="coerce"
             ).astype("float64")
         elif "Measure ID" in df.columns and "Score" in df.columns:
             if khoa_ghep not in df.columns:
-                raise ThieuCotError(
-                    f"Thieu cot dinh danh benh vien: {khoa_ghep}"
-                )
+                raise ThieuCotError(f"Thieu cot dinh danh benh vien: {khoa_ghep}")
 
             loc_ed = df[df["Measure ID"].isin([ma_edv, ma_cho_ed])].copy()
             if loc_ed.empty:
@@ -182,13 +175,9 @@ class PhanTichBenhVien:
                 .str.lower()
             )
 
-            cot_gia_tri = (
-                "Score_so" if "Score_so" in loc_ed.columns else "Score"
-            )
+            cot_gia_tri = "Score_so" if "Score_so" in loc_ed.columns else "Score"
             bang_cho = (
-                loc_ed[loc_ed["Measure ID"] == ma_cho_ed][
-                    [khoa_ghep, cot_gia_tri]
-                ]
+                loc_ed[loc_ed["Measure ID"] == ma_cho_ed][[khoa_ghep, cot_gia_tri]]
                 .drop_duplicates(subset=[khoa_ghep], keep="first")
                 .rename(columns={cot_gia_tri: ma_cho_ed})
             )
@@ -218,14 +207,14 @@ class PhanTichBenhVien:
                 subset=[khoa_ghep], keep="first"
             )
 
-            bang_ed = (
-                thong_tin_bv.merge(bang_edv, on=khoa_ghep, how="inner")
-                .merge(bang_cho, on=khoa_ghep, how="inner")
+            bang_ed = thong_tin_bv.merge(
+                bang_edv, on=khoa_ghep, how="inner", validate="one_to_one"
+            ).merge(
+                bang_cho, on=khoa_ghep, how="inner", validate="one_to_one"
             )
         else:
             raise ThieuCotError(
-                "DataFrame phai co ('Measure ID', 'Score') hoac "
-                "('EDV', 'OP_18b')."
+                "DataFrame phai co ('Measure ID', 'Score') hoac ('EDV', 'OP_18b')."
             )
 
         bang_ed = bang_ed[
@@ -250,7 +239,7 @@ class PhanTichBenhVien:
         cot_muc_tieu: str,
         nguong_cho_cao: float = 180.0,
     ) -> pd.DataFrame:
-        """Tinh cac chi so thong ke mo ta vector hoa theo nhom cho cot so."""
+        """Tinh cac chi so thong ke mo ta vector hoa theo nhom cho cot muc tieu so."""
         cac_cot_thong_ke = [
             "so_benh_vien",
             "trung_vi",
@@ -269,8 +258,8 @@ class PhanTichBenhVien:
             return pd.DataFrame(columns=theo + cac_cot_thong_ke)
 
         hop_le["_vuot_nguong"] = (
-            hop_le[cot_muc_tieu] >= nguong_cho_cao
-        ).astype("float64") * 100.0
+            (hop_le[cot_muc_tieu] >= nguong_cho_cao).astype("float64") * 100.0
+        )
 
         nhom = hop_le.groupby(theo, observed=True, sort=True)
         ket_qua = nhom.agg(
@@ -291,16 +280,14 @@ class PhanTichBenhVien:
         ket_qua["so_benh_vien"] = ket_qua["so_benh_vien"].astype(int)
 
         thu_tu_cot = theo + cac_cot_thong_ke
-        ket_qua = (
-            ket_qua[thu_tu_cot].sort_values(by=theo).reset_index(drop=True)
-        )
+        ket_qua = ket_qua[thu_tu_cot].sort_values(by=theo).reset_index(drop=True)
         for cot in theo:
             if isinstance(ket_qua[cot].dtype, pd.CategoricalDtype):
                 ket_qua[cot] = ket_qua[cot].astype(str)
         return ket_qua
 
     def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
-        """Tong hop thong ke mo ta theo nhom cot.
+        """Tong hop thong ke mo ta (trung vi, trung binh, IQR, P90...) theo nhom cot.
 
         Tham so:
             df: DataFrame dau vao (da lam sach hoac bang ED cap benh vien).
@@ -342,9 +329,7 @@ class PhanTichBenhVien:
                 ma_cho_ed=ma_cho_ed,
                 thu_tu_edv=self.thu_tu_edv,
                 khoa_ghep=khoa_ghep,
-                anh_xa_nhom_so_huu=(
-                    anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None
-                ),
+                anh_xa_nhom_so_huu=anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None,
             )
             cot_muc_tieu = ma_cho_ed
         else:
@@ -369,8 +354,7 @@ class PhanTichBenhVien:
         cot_thieu = [cot for cot in theo if cot not in df_lam_viec.columns]
         if cot_thieu:
             raise ThieuCotError(
-                "Khong tim thay cot gom nhom trong du lieu: "
-                + ", ".join(cot_thieu)
+                f"Khong tim thay cot gom nhom trong du lieu: {', '.join(cot_thieu)}"
             )
 
         return self._tinh_thong_ke_nhom(
@@ -399,10 +383,7 @@ class PhanTichBenhVien:
             return {"nhom_chi_tiet": [], "diem_nhan": {}}
 
         bang_nhom = self._tinh_thong_ke_nhom(
-            hop_le,
-            [cot_chieu, ma_edv],
-            ma_cho_ed,
-            nguong_cho_cao=nguong_cho_cao,
+            hop_le, [cot_chieu, ma_edv], ma_cho_ed, nguong_cho_cao=nguong_cho_cao
         )
 
         muc_thap = thu_tu_edv[0]
@@ -457,14 +438,10 @@ class PhanTichBenhVien:
                     "so_benh_vien_theo_edv": so_luong_map,
                     "tang_phut_low_len_very_high": tang_phut,
                     "tang_phan_tram_low_len_very_high": tang_phan_tram,
-                    "trung_vi_o_qua_tai_cao_nhat": trung_vi_map.get(
-                        muc_qua_tai
-                    ),
+                    "trung_vi_o_qua_tai_cao_nhat": trung_vi_map.get(muc_qua_tai),
                     "iqr_o_qua_tai_cao_nhat": iqr_map.get(muc_qua_tai),
                     "p90_o_qua_tai_cao_nhat": p90_map.get(muc_qua_tai),
-                    "ty_le_vuot_nguong_o_qua_tai_cao_nhat": ty_le_map.get(
-                        muc_qua_tai
-                    ),
+                    "ty_le_vuot_nguong_o_qua_tai_cao_nhat": ty_le_map.get(muc_qua_tai),
                 }
             )
 
@@ -477,12 +454,10 @@ class PhanTichBenhVien:
         diem_nhan: dict[str, Any] = {}
         if ung_vien_tang:
             it_nhat = min(
-                ung_vien_tang,
-                key=lambda x: x["tang_phut_low_len_very_high"],
+                ung_vien_tang, key=lambda x: x["tang_phut_low_len_very_high"]
             )
             nhieu_nhat = max(
-                ung_vien_tang,
-                key=lambda x: x["tang_phut_low_len_very_high"],
+                ung_vien_tang, key=lambda x: x["tang_phut_low_len_very_high"]
             )
             diem_nhan["nhom_tang_it_nhat"] = {
                 "nhom": it_nhat["nhom"],
@@ -519,24 +494,16 @@ class PhanTichBenhVien:
                 "trung_vi": tot_nhat["trung_vi_theo_edv"][muc_rat_cao],
                 "iqr": tot_nhat["iqr_theo_edv"][muc_rat_cao],
                 "p90": tot_nhat["p90_theo_edv"][muc_rat_cao],
-                "ty_le_vuot_nguong": tot_nhat["ty_le_vuot_nguong_theo_edv"][
-                    muc_rat_cao
-                ],
-                "so_benh_vien": tot_nhat["so_benh_vien_theo_edv"][
-                    muc_rat_cao
-                ],
+                "ty_le_vuot_nguong": tot_nhat["ty_le_vuot_nguong_theo_edv"][muc_rat_cao],
+                "so_benh_vien": tot_nhat["so_benh_vien_theo_edv"][muc_rat_cao],
             }
             diem_nhan["trung_vi_cao_nhat_very_high"] = {
                 "nhom": cham_nhat["nhom"],
                 "trung_vi": cham_nhat["trung_vi_theo_edv"][muc_rat_cao],
                 "iqr": cham_nhat["iqr_theo_edv"][muc_rat_cao],
                 "p90": cham_nhat["p90_theo_edv"][muc_rat_cao],
-                "ty_le_vuot_nguong": cham_nhat["ty_le_vuot_nguong_theo_edv"][
-                    muc_rat_cao
-                ],
-                "so_benh_vien": cham_nhat["so_benh_vien_theo_edv"][
-                    muc_rat_cao
-                ],
+                "ty_le_vuot_nguong": cham_nhat["ty_le_vuot_nguong_theo_edv"][muc_rat_cao],
+                "so_benh_vien": cham_nhat["so_benh_vien_theo_edv"][muc_rat_cao],
             }
 
         diem_nhan["nhom_khong_co_qua_tai_cao"] = [
@@ -556,8 +523,7 @@ class PhanTichBenhVien:
 
         Tra ve:
             Tu dien chua cac ket qua thong ke tong quan, so sanh theo hinh thuc
-            so huu (Hospital Ownership), theo loai hinh (Hospital Type) va
-            tom tat.
+            so huu (Hospital Ownership), theo loai hinh (Hospital Type) va tom tat.
 
         Ngoai le:
             BangRongError: Neu df rong hoac khong co du lieu EDV/OP_18b hop le.
@@ -578,9 +544,7 @@ class PhanTichBenhVien:
             ma_cho_ed=ma_cho_ed,
             thu_tu_edv=thu_tu,
             khoa_ghep=self._cau_hinh.khoa_ghep,
-            anh_xa_nhom_so_huu=(
-                anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None
-            ),
+            anh_xa_nhom_so_huu=anh_xa_nhom if isinstance(anh_xa_nhom, dict) else None,
         )
         if bang_ed.empty:
             raise BangRongError(
@@ -720,24 +684,24 @@ class PhanTichBenhVien:
             it_nhat = diem_nhan_so_huu["nhom_tang_it_nhat"]
             nhieu_nhat = diem_nhan_so_huu["nhom_tang_nhieu_nhat"]
             cac_cau.append(
-                f"Theo hinh thuc so huu, nhom tang it nhat la "
-                f"{it_nhat['nhom']} (+{it_nhat['tang_phut']} phut) trong khi "
-                f"nhom tang manh nhat la {nhieu_nhat['nhom']} "
-                f"(+{nhieu_nhat['tang_phut']} phut)."
+                f"Theo hinh thuc so huu, nhom tang it nhat la {it_nhat['nhom']} "
+                f"(+{it_nhat['tang_phut']} phut) trong khi nhom tang manh nhat "
+                f"la {nhieu_nhat['nhom']} (+{nhieu_nhat['tang_phut']} phut)."
             )
 
         if "kiem_soat_tot_nhat_very_high" in diem_nhan_so_huu:
             tot = diem_nhan_so_huu["kiem_soat_tot_nhat_very_high"]
             cac_cau.append(
-                f"O muc qua tai very high, nhom {tot['nhom']} giu trung vi "
-                f"thap nhat ({tot['trung_vi']} phut, IQR={tot['iqr']} phut)."
+                f"O muc qua tai very high, nhom {tot['nhom']} giu trung vi thap "
+                f"nhat ({tot['trung_vi']} phut, IQR={tot['iqr']} phut)."
             )
 
         khong_cao = diem_nhan_loai_hinh.get("nhom_khong_co_qua_tai_cao", [])
         if khong_cao:
             cac_cau.append(
-                "Theo loai hinh, cac nhom khong xuat hien o muc high/very "
-                "high gom: " + ", ".join(khong_cao) + "."
+                "Theo loai hinh, cac nhom khong xuat hien o muc high/very high gom: "
+                + ", ".join(khong_cao)
+                + "."
             )
 
         return " ".join(cac_cau)
@@ -794,14 +758,13 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
 
 
 def tra_loi_cau_hoi(df: pd.DataFrame) -> dict[str, object]:
-    """Phan tich va tra loi day du cau hoi nghien cuu ve EDV va OP_18b.
+    """Phan tich va tra loi cau hoi nghien cuu ve EDV va OP_18b.
 
     Tham so:
         df: DataFrame da lam sach hoac bang ED cap benh vien.
 
     Tra ve:
-        Tu dien chua ket qua tong quan, so sanh theo so huu, loai hinh va
-        tom tat.
+        Tu dien chua ket qua tong quan, so sanh theo so huu, loai hinh va tom tat.
 
     Ngoai le:
         BangRongError: Neu df rong hoac khong co du lieu EDV/OP_18b hop le.
