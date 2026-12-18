@@ -1,10 +1,10 @@
 # Phân tích thời gian chờ khoa cấp cứu tại bệnh viện Hoa Kỳ (CMS) — Nhóm 18
 
-## Câu hỏi phân tích
+## Cau hoi phan tich
 
 > Khi quy mô lưu lượng khoa cấp cứu (`EDV`) tăng từ mức thấp (`low`) lên rất cao (`very high`), thời gian chờ trung vị (`OP_18b`) tăng thêm bao nhiêu phút, và mức tăng cũng như khả năng kiểm soát thời gian chờ ở cùng mức quá tải khác nhau thế nào giữa các hình thức sở hữu (`Hospital Ownership`) và các loại hình bệnh viện (`Hospital Type`)?
 
-## Nguồn dữ liệu
+## Nguon du lieu
 
 Dự án sử dụng **2 nguồn dữ liệu công khai** từ cổng dữ liệu y tế của Trung tâm Dịch vụ Medicare & Medicaid Hoa Kỳ (**CMS Provider Data Catalog** — <https://data.cms.gov/provider-data/topics/hospitals>). Dữ liệu thuộc giấy phép công khai của Chính phủ Hoa Kỳ (*Public Domain / U.S. Government Works*), được phép dùng cho mục đích học tập và không chứa thông tin định danh cá nhân.
 
