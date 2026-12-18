@@ -1,4 +1,4 @@
-"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu ."""
+"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu."""
 
 from __future__ import annotations
 
@@ -26,6 +26,17 @@ class BoVeBieuDo:
     """
 
     def __init__(self, cau_hinh: CauHinh | None = None) -> None:
+        """Khoi tao bo ve bieu do voi doi tuong cau hinh.
+
+        Tham so:
+            cau_hinh: Doi tuong CauHinh; neu None se nap tu cau_hinh.yaml.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            FileNotFoundError: Neu khong tim thay tep cau_hinh.yaml mac dinh.
+        """
         self._cau_hinh: CauHinh = (
             cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml()
         )
@@ -33,16 +44,51 @@ class BoVeBieuDo:
 
     @property
     def cau_hinh(self) -> CauHinh:
+        """Tra ve doi tuong CauHinh dang su dung.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong CauHinh cua bo ve bieu do.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return self._cau_hinh
 
     @staticmethod
     def _thiet_lap_phong_cach() -> None:
+        """Ap dung phong cach chung cho cac bieu do de dam bao tinh tham my.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Khong tra ve gia tri.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         sns.set_theme(style="whitegrid", context="notebook")
         plt.rcParams["axes.edgecolor"] = "#CCCCCC"
         plt.rcParams["axes.linewidth"] = 0.8
 
     @staticmethod
     def _luu_hinh(fig: plt.Figure, duong_dan: Path, dpi: int) -> Path:
+        """Luu Figure thanh tep PNG va giai phong bo nho.
+
+        Tham so:
+            fig: Doi tuong matplotlib Figure can xuat.
+            duong_dan: Duong dan tep PNG dich.
+            dpi: Do phan giai muc tieu (tu dong nang toi thieu len 150).
+
+        Tra ve:
+            Duong dan Path toi tep PNG da luu.
+
+        Ngoai le:
+            OSError: Neu khong ghi duoc tep ra dia.
+        """
         fig.savefig(duong_dan, dpi=max(150, dpi), bbox_inches="tight")
         plt.close(fig)
         return duong_dan
@@ -52,6 +98,19 @@ class BoVeBieuDo:
         df: pd.DataFrame,
         thu_muc_ra: str | Path,
     ) -> list[Path]:
+        """Ve bo 4 bieu do PNG do phan giai cao phuc vu phan tich EDV va OP_18b.
+
+        Tham so:
+            df: DataFrame da lam sach hoac bang ED cap benh vien.
+            thu_muc_ra: Duong dan thu muc luu cac tep PNG dau ra.
+
+        Tra ve:
+            Danh sach Path toi 4 tep bieu do PNG da tao.
+
+        Ngoai le:
+            BangRongError: Neu df rong hoac khong co ban ghi EDV/OP_18b hop le.
+            ThieuCotError: Neu thieu cot bat buoc de trich xuat EDV va OP_18b.
+        """
         if df.empty:
             raise BangRongError("Khong the ve bieu do tren DataFrame rong.")
 
@@ -104,7 +163,19 @@ class BoVeBieuDo:
         thu_tu_co_mat: list[str],
         dpi: int,
     ) -> Path:
-        """Ve bieu do phan phoi OP_18b theo tung muc luu luong EDV."""
+        """Ve bieu do phan phoi OP_18b theo tung muc luu luong EDV.
+
+        Tham so:
+            bang_ed: Bang du lieu ED cap benh vien da chuan bi.
+            thu_muc_ra: Thu muc luu tep 01_thoi_gian_cho_theo_edv.png.
+            ma_edv: Ten cot phan loai quy mo luu luong EDV.
+            ma_cho_ed: Ten cot thoi gian cho OP_18b.
+            thu_tu_co_mat: Danh sach cac muc EDV xuat hien trong du lieu.
+            dpi: Do phan giai anh PNG.
+
+        Tra ve:
+            Duong dan Path toi tep bieu do tong quan EDV.
+        """
         fig, ax = plt.subplots(figsize=(10.5, 6.2))
         nguong = self._cau_hinh.nguong_cho_cao_phut
 
@@ -229,6 +300,7 @@ class BoVeBieuDo:
         ax.set_xlabel("Quy mô lưu lượng khoa cấp cứu (EDV)", fontsize=11)
         ax.set_ylabel("Thời gian chờ trung vị OP_18b (phút)", fontsize=11)
         return self._luu_hinh(fig, thu_muc_ra / "01_thoi_gian_cho_theo_edv.png", dpi)
+
     def _ve_bieu_do_so_huu(
         self,
         bang_ed: pd.DataFrame,
@@ -237,7 +309,18 @@ class BoVeBieuDo:
         thu_tu_co_mat: list[str],
         dpi: int,
     ) -> Path:
-        """Ve bieu do quy dao va muc tang thoi gian cho theo Hospital Ownership."""
+        """Ve bieu do quy dao va muc tang thoi gian cho theo Hospital Ownership.
+
+        Tham so:
+            bang_ed: Bang du lieu ED cap benh vien da chuan bi.
+            thu_muc_ra: Thu muc luu tep 02_muc_tang_theo_so_huu.png.
+            ma_edv: Ten cot phan loai quy mo luu luong EDV.
+            thu_tu_co_mat: Danh sach cac muc EDV xuat hien trong du lieu.
+            dpi: Do phan giai anh PNG.
+
+        Tra ve:
+            Duong dan Path toi tep bieu do theo hinh thuc so huu.
+        """
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.5))
 
         if "Hospital Ownership" not in bang_ed.columns:
@@ -338,6 +421,7 @@ class BoVeBieuDo:
         )
         fig.tight_layout()
         return self._luu_hinh(fig, thu_muc_ra / "02_muc_tang_theo_so_huu.png", dpi)
+
     def _ve_bieu_do_loai_hinh(
         self,
         bang_ed: pd.DataFrame,
@@ -347,7 +431,19 @@ class BoVeBieuDo:
         thu_tu_co_mat: list[str],
         dpi: int,
     ) -> Path:
-        """Ve bieu do phan bo OP_18b va co cau luu luong theo Hospital Type."""
+        """Ve bieu do phan bo OP_18b va co cau luu luong theo Hospital Type.
+
+        Tham so:
+            bang_ed: Bang du lieu ED cap benh vien da chuan bi.
+            thu_muc_ra: Thu muc luu tep 03_phan_bo_va_kiem_soat_theo_loai_hinh.png.
+            ma_edv: Ten cot phan loai quy mo luu luong EDV.
+            ma_cho_ed: Ten cot thoi gian cho OP_18b.
+            thu_tu_co_mat: Danh sach cac muc EDV xuat hien trong du lieu.
+            dpi: Do phan giai anh PNG.
+
+        Tra ve:
+            Duong dan Path toi tep bieu do theo loai hinh benh vien.
+        """
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6))
         nguong = self._cau_hinh.nguong_cho_cao_phut
 
@@ -466,6 +562,7 @@ class BoVeBieuDo:
         return self._luu_hinh(
             fig, thu_muc_ra / "03_phan_bo_va_kiem_soat_theo_loai_hinh.png", dpi
         )
+
     def _ve_heatmap_kiem_soat(
         self,
         bang_ed: pd.DataFrame,
@@ -474,7 +571,18 @@ class BoVeBieuDo:
         thu_tu_co_mat: list[str],
         dpi: int,
     ) -> Path:
-        """Ve ban do nhiet Trung vi va IQR cua OP_18b theo Ownership x EDV."""
+        """Ve ban do nhiet Trung vi va IQR cua OP_18b theo Ownership x EDV.
+
+        Tham so:
+            bang_ed: Bang du lieu ED cap benh vien da chuan bi.
+            thu_muc_ra: Thu muc luu tep 04_kiem_soat_qua_tai_heatmap.png.
+            ma_edv: Ten cot phan loai quy mo luu luong EDV.
+            thu_tu_co_mat: Danh sach cac muc EDV xuat hien trong du lieu.
+            dpi: Do phan giai anh PNG.
+
+        Tra ve:
+            Duong dan Path toi tep heatmap kiem soat qua tai.
+        """
         fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.5))
 
         if "Hospital Ownership" not in bang_ed.columns:
@@ -536,10 +644,35 @@ class BoVeBieuDo:
         return self._luu_hinh(
             fig, thu_muc_ra / "04_kiem_soat_qua_tai_heatmap.png", dpi
         )
+
     def __repr__(self) -> str:
+        """Bieu dien chuoi chinh thuc cua doi tuong BoVeBieuDo.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta BoVeBieuDo va DPI xuat anh.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         ten_lop = type(self).__name__
         return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
 
 
 def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
+    """Ve va luu cac bieu do PNG do phan giai cao vao thu_muc_ra.
+
+    Tham so:
+        df: DataFrame da lam sach hoac bang ED cap benh vien.
+        thu_muc_ra: Duong dan thu muc dich luu cac tep PNG.
+
+    Tra ve:
+        Danh sach cac doi tuong Path toi cac tep PNG da tao.
+
+    Ngoai le:
+        BangRongError: Neu df rong hoac khong co du lieu EDV/OP_18b hop le.
+        ThieuCotError: Neu thieu cot bat buoc.
+    """
     return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra)
