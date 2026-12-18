@@ -319,7 +319,7 @@ class BoHopNhatDuLieu:
         cot_cfg = ch.lay_muc("cot_bat_buoc")
 
         cot_chi_so = tuple(cot_cfg.get("bang_chi_so", BoNapBangChiSo.COT_MAC_DINH))
-        cot_benh_vien = tuple(cot_cfg.get("bang_bang_vien", BoNapThongTinBenhVien.COT_MAC_DINH))
+        cot_benh_vien = tuple(cot_cfg.get("bang_benh_vien", BoNapThongTinBenhVien.COT_MAC_DINH))
 
         tep_chi_so_mac_dinh = thu_muc_path / ch.duong_dan_chi_so.name
         tep_bv_mac_dinh = thu_muc_path / ch.duong_dan_benh_vien.name
