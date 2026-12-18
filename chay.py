@@ -24,9 +24,12 @@ if str(THU_MUC_SRC) not in sys.path:
 from phan_tich_benh_vien.bieu_do import BoVeBieuDo
 from phan_tich_benh_vien.cau_hinh import CauHinh
 from phan_tich_benh_vien.lam_sach import BoLamSachYTe
-from phan_tich_benh_vien.lop_co_so import LoiDuLieuBenhVienError
 from phan_tich_benh_vien.nap import BoHopNhatDuLieu
 from phan_tich_benh_vien.phan_tich import PhanTichBenhVien
+from phan_tich_benh_vien.lop_co_so import (
+    LoiDuLieuBenhVienError,
+    TepKhongTonTaiError,
+)
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -270,7 +273,7 @@ class QuyTrinhDuAn:
 
         if df_tho is None:
             if not tep_hop_nhat.is_file():
-                raise FileNotFoundError(
+                raise TepKhongTonTaiError(
                     f"Khong tim thay tep trung gian '{tep_hop_nhat}'. "
                     "Hay chay --giai-doan nap truoc."
                 )
@@ -326,7 +329,7 @@ class QuyTrinhDuAn:
             muc_dl.get("tep_sach", "data/processed/du_lieu_sach.csv")
         )
         if not tep_sach.is_file():
-            raise FileNotFoundError(
+            raise TepKhongTonTaiError(
                 f"Khong tim thay tep da lam sach '{tep_sach}'. "
                 "Hay chay --giai-doan lam-sach truoc."
             )
