@@ -115,7 +115,11 @@ class TapThongKeLamSach:
             
         Tra ve:
             Tu dien gom 4 khoa so nguyen: gia_tri_thieu, ban_ghi_trung,
-            kieu_sai va danh_muc_chuan_hoa."""
+            kieu_sai va danh_muc_chuan_hoa.
+            
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
 
         return {
             "gia_tri_thieu": self._gia_tri_thieu,
@@ -233,9 +237,10 @@ class BoLamSachYTe:
         Ngoai le:
             Khong phat sinh ngoai le.
         """
-        return len(self._anh_xa_danh_muc("so_huu_chuan")) + len(self._anh_xa_danh_muc("loai_hinh_chuan"))
-
-    @staticmethod
+        return (len(self._anh_xa_danh_muc("so_huu_chuan")) 
+                + len(self._anh_xa_danh_muc("loai_hinh_chuan"))
+        )
+    
     def chuan_hoa_khoang_trang(chuoi: object) -> object:
         """Rut gon nhieu khoang trang lien tiep va bo khoang trang 2 dau.
         
@@ -279,7 +284,11 @@ class BoLamSachYTe:
         if not mask_hop_le.any():
             return da_cat
 
-        gia_tri_sach = (da_cat[mask_hop_le].astype(str).str.strip().str.replace(r"\s+", " ", regex=True))
+        gia_tri_sach = (
+            da_cat[mask_hop_le]
+            .astype(str)
+            .str.strip()
+            .str.replace(r"\s+", " ", regex=True))
         mask_thieu = gia_tri_sach.str.lower().isin(chuoi_thieu)
         gia_tri_sach = gia_tri_sach.where(~mask_thieu, np.nan)
         da_cat.loc[mask_hop_le] = gia_tri_sach
@@ -347,7 +356,11 @@ class BoLamSachYTe:
             )
 
         cot_danh_muc = muc_ls.get("cot_danh_muc", [])
-        cot_bo_qua = ({"State", "Emergency Services"} | set(muc_ls.get("cot_so", [])) | set(muc_ls.get("cot_ngay", [])))
+        cot_bo_qua = (
+            {"State", "Emergency Services"} 
+            | set(muc_ls.get("cot_so", [])) 
+            | set(muc_ls.get("cot_ngay", []))
+        )
 
         for cot in cot_danh_muc:
             if cot in kq.columns and cot not in cot_bo_qua:
@@ -638,7 +651,11 @@ def thong_ke_lam_sach(truoc: pd.DataFrame, sau: pd.DataFrame) -> dict[str, int]:
         sau: DataFrame sau khi lam sach.
 
     Tra ve:
-        Tu dien co dung 4 khoa: 'gia_tri_thieu', 'ban_ghi_trung', 'kieu_sai', va 'danh_muc_chuan_hoa'.
+        Tu dien co dung 4 khoa: 
+            'gia_tri_thieu', 
+            'ban_ghi_trung', 
+            'kieu_sai', 
+            'danh_muc_chuan_hoa'.
 
     Ngoai le:
         Khong phat sinh ngoai le.
