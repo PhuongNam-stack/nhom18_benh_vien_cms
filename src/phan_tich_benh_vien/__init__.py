@@ -2,7 +2,7 @@
 
 from __future__ import annotations
 
-from .bieu_do import BoVeBieuDo, ve_bieu_do
+from .bieu_do import ve_bieu_do
 from .lam_sach import lam_sach, thong_ke_lam_sach
 from .nap import nap_du_lieu
 from .phan_tich import tong_hop, tra_loi_cau_hoi
