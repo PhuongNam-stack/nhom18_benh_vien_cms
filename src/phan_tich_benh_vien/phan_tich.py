@@ -288,7 +288,6 @@ class PhanTichBenhVien:
 
     def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         """Tong hop thong ke mo ta (trung vi, trung binh, IQR, P90...) theo nhom cot.
-
         Tham so:
             df: DataFrame dau vao (da lam sach hoac bang ED cap benh vien).
             theo: Danh sach ten cot dung de gom nhom thong ke.
@@ -298,7 +297,7 @@ class PhanTichBenhVien:
 
         Ngoai le:
             BangRongError: Neu df rong.
-            ValueError: Neu tham so 'theo' rong.
+            LoiCauHinhError: Neu tham so 'theo' rong.
             ThieuCotError: Neu co cot trong 'theo' khong ton tai trong du lieu.
         """
         if df.empty:
