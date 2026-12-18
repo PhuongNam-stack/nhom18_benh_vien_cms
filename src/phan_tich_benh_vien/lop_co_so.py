@@ -43,6 +43,10 @@ class LoiThongKeLamSachError(LoiDuLieuBenhVienError, ValueError):
     """Ngoai le khi chi so thong ke lam sach khong hop le (vi du gia tri am)."""
 
 
+class LoiKieuDuLieuError(LoiDuLieuBenhVienError, TypeError):
+    """Ngoai le khi doi tuong truyen vao khong dung kieu mong doi."""
+
+
 def kiem_cot(*cot_can: str) -> Callable[[Callable[..., Any]], Callable[..., Any]]:
     """Bo trang tri co tham so kiem tra cac cot bat buoc ngay o cua vao ham.
 

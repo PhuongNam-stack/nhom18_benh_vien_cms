@@ -24,9 +24,13 @@ if str(THU_MUC_SRC) not in sys.path:
 from phan_tich_benh_vien.bieu_do import BoVeBieuDo
 from phan_tich_benh_vien.cau_hinh import CauHinh
 from phan_tich_benh_vien.lam_sach import BoLamSachYTe
-from phan_tich_benh_vien.lop_co_so import LoiDuLieuBenhVienError
+from phan_tich_benh_vien.lop_co_so import (
+    LoiDuLieuBenhVienError,
+    TepKhongTonTaiError,
+)
 from phan_tich_benh_vien.nap import BoHopNhatDuLieu
 from phan_tich_benh_vien.phan_tich import PhanTichBenhVien
+
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -213,7 +217,7 @@ class QuyTrinhDuAn:
             DataFrame da hop nhat tu 2 nguon CSV va luu xuong data/interim/.
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu nguon khong hop le.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu nguon khong hop le.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
@@ -254,7 +258,7 @@ class QuyTrinhDuAn:
             Bo ba (df_sach, thong_ke_lam_sach, so_dong_tho).
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
@@ -270,7 +274,7 @@ class QuyTrinhDuAn:
 
         if df_tho is None:
             if not tep_hop_nhat.is_file():
-                raise FileNotFoundError(
+                raise TepKhongTonTaiError(
                     f"Khong tim thay tep trung gian '{tep_hop_nhat}'. "
                     "Hay chay --giai-doan nap truoc."
                 )
@@ -326,7 +330,7 @@ class QuyTrinhDuAn:
             muc_dl.get("tep_sach", "data/processed/du_lieu_sach.csv")
         )
         if not tep_sach.is_file():
-            raise FileNotFoundError(
+            raise TepKhongTonTaiError(
                 f"Khong tim thay tep da lam sach '{tep_sach}'. "
                 "Hay chay --giai-doan lam-sach truoc."
             )
@@ -353,7 +357,7 @@ class QuyTrinhDuAn:
             Cap (df_sach, danh_sach_duong_dan_bang).
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
@@ -477,7 +481,7 @@ class QuyTrinhDuAn:
             Danh sach cac doi tuong Path toi cac tep PNG da tao.
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
