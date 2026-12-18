@@ -351,6 +351,7 @@ class BoLamSachYTe:
 
         for cot in cot_danh_muc:
             if cot in kq.columns and cot not in cot_bo_qua:
+                kq[cot] = kq[cot].astype("object")
                 mask = kq[cot].notna()
                 kq.loc[mask, cot] = kq.loc[mask, cot].astype(str)
 
@@ -373,9 +374,11 @@ class BoLamSachYTe:
                 if cot in cot_khong_am:
                     kq.loc[kq[cot] < 0, cot] = np.nan
 
+        mien_sao = muc_ls.get("mien_danh_gia_sao", [1, 5])
+        sao_min, sao_max = float(mien_sao[0]), float(mien_sao[1])
         if "Hospital overall rating" in kq.columns:
-            mask_ngoai_mien = (kq["Hospital overall rating"] < 1) | (
-                kq["Hospital overall rating"] > 5
+            mask_ngoai_mien = (kq["Hospital overall rating"] < sao_min) | (
+                kq["Hospital overall rating"] > sao_max
             )
             kq.loc[mask_ngoai_mien, "Hospital overall rating"] = np.nan
 
@@ -391,7 +394,8 @@ class BoLamSachYTe:
                 kq["Score"].where(~la_edv), errors="coerce"
             ).astype("float64")
 
-            la_chi_so_cho = kq["Measure ID"].astype(str).str.startswith("OP_18")
+            tien_to_cho = str(muc_ls.get("tien_to_chi_so_cho", "OP_18"))
+            la_chi_so_cho = kq["Measure ID"].astype(str).str.startswith(tien_to_cho)
             mask_am_cho = la_chi_so_cho & (score_so < 0)
             score_so = score_so.where(~mask_am_cho, np.nan)
 
