@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import BangRongError, ThieuCotError
+from .lop_co_so import BangRongError,LoiCauHinhError,ThieuCotError
 
 
 def _phan_vi_25(s: pd.Series) -> float:
@@ -288,7 +288,6 @@ class PhanTichBenhVien:
 
     def tong_hop(self, df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
         """Tong hop thong ke mo ta (trung vi, trung binh, IQR, P90...) theo nhom cot.
-
         Tham so:
             df: DataFrame dau vao (da lam sach hoac bang ED cap benh vien).
             theo: Danh sach ten cot dung de gom nhom thong ke.
@@ -298,13 +297,13 @@ class PhanTichBenhVien:
 
         Ngoai le:
             BangRongError: Neu df rong.
-            ValueError: Neu tham so 'theo' rong.
+            LoiCauHinhError: Neu tham so 'theo' rong.
             ThieuCotError: Neu co cot trong 'theo' khong ton tai trong du lieu.
         """
         if df.empty:
             raise BangRongError("Khong the tong hop tren DataFrame rong.")
         if not theo:
-            raise ValueError("Danh sach cot gom nhom 'theo' khong duoc rong.")
+            raise LoiCauHinhError("Danh sach cot gom nhom 'theo' khong duoc rong.")
 
         muc_pt = self._cau_hinh.lay_muc("phan_tich")
         muc_ls = self._cau_hinh.lay_muc("lam_sach")

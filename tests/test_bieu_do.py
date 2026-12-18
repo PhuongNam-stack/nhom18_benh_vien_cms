@@ -81,7 +81,7 @@ def test_ve_bieu_do_khong_chua_plt_show() -> None:
         / "phan_tich_benh_vien"
         / "bieu_do.py"
     )
-    noi_dung = duong_dan.read_text(encoding="utf-8")
+    noi_dung = duong_dan.read_text(encoding="utf-8-sig")
     assert "plt.show" not in noi_dung
 
 
