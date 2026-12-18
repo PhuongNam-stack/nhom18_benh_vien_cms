@@ -1,10 +1,10 @@
 # Phân tích thời gian chờ khoa cấp cứu tại bệnh viện Hoa Kỳ (CMS) — Nhóm 18
 
-## Cau hoi phan tich
+## Câu hỏi phân tích
 
 > Khi quy mô lưu lượng khoa cấp cứu (`EDV`) tăng từ mức thấp (`low`) lên rất cao (`very high`), thời gian chờ trung vị (`OP_18b`) tăng thêm bao nhiêu phút, và mức tăng cũng như khả năng kiểm soát thời gian chờ ở cùng mức quá tải khác nhau thế nào giữa các hình thức sở hữu (`Hospital Ownership`) và các loại hình bệnh viện (`Hospital Type`)?
 
-## Nguon du lieu
+## Nguồn dữ liệu
 
 Dự án sử dụng **2 nguồn dữ liệu công khai** từ cổng dữ liệu y tế của Trung tâm Dịch vụ Medicare & Medicaid Hoa Kỳ (**CMS Provider Data Catalog** — <https://data.cms.gov/provider-data/topics/hospitals>). Dữ liệu thuộc giấy phép công khai của Chính phủ Hoa Kỳ (*Public Domain / U.S. Government Works*), được phép dùng cho mục đích học tập và không chứa thông tin định danh cá nhân.
 
@@ -15,7 +15,7 @@ Dự án sử dụng **2 nguồn dữ liệu công khai** từ cổng dữ liệ
 
 Hai bảng được hợp nhất bằng phép `left merge` theo khóa `Facility ID` (đã khử trùng khóa phải và giữ nguyên chữ số `0` ở đầu mã). Chi tiết ý nghĩa, đơn vị và miền giá trị của từng cột xem tại `tai_lieu/tu_dien_du_lieu.md`.
 
-## Cach chay
+## Cách chạy
 
 ### 1. Chuẩn bị dữ liệu thô
 
@@ -57,7 +57,7 @@ python chay.py --giai-doan phan-tich
 python chay.py --giai-doan bieu-do
 ```
 
-## Cau truc thu muc
+## Cấu trúc thư mục
 
 ```text
 nhom18_benh_vien_cms/
@@ -101,7 +101,7 @@ nhom18_benh_vien_cms/
     `-- tu_dien_du_lieu.md          # Từ điển dữ liệu cho cả 2 bảng và các cột dẫn xuất
 ```
 
-## Danh sach lop
+## Danh sách lớp
 
 | Tên lớp | Tệp chứa | Trách nhiệm |
 | :--- | :--- | :--- |
@@ -124,7 +124,7 @@ nhom18_benh_vien_cms/
 | `BoVeBieuDo` | `src/phan_tich_benh_vien/bieu_do.py` | Tạo và lưu 4 biểu đồ phân tích PNG ở độ phân giải cao từ dữ liệu sạch và kết quả tổng hợp. |
 | `QuyTrinhDuAn` | `chay.py` | Điều phối 4 giai đoạn của pipeline, ghi nhật ký `nhat_ky.log` và xuất tệp tổng hợp `ket_qua/tom_tat.json`. |
 
-## Quyet dinh lam sach du lieu
+## Quyết định làm sạch dữ liệu
 
 Số liệu dưới đây khớp với `thong_ke_lam_sach` trên bộ dữ liệu gốc (`so_dong_tho = 138.084`, `so_dong_sach = 138.084`):
 
@@ -135,7 +135,7 @@ Số liệu dưới đây khớp với `thong_ke_lam_sach` trên bộ dữ liệ
 | **Sai kiểu dữ liệu và cột hỗn hợp** (`Score` lẫn nhãn `EDV` với số, `Sample`/`Hospital overall rating` dạng chuỗi, `Start Date`/`End Date` dạng chuỗi, `ZIP Code`/`Facility ID` mất chữ số `0` đầu) — **476.549 ô** được xử lý | Đọc `Facility ID` và `ZIP Code` dạng chuỗi (bỏ hậu tố `.0`, đệm `zfill(5)`); tách giá trị định lượng của `Score` sang `Score_so` (`float64`); ép `Sample >= 0` và `Hospital overall rating` trong `[1, 5]` (ngoài miền → `NaN`); chuyển cột ngày sang `datetime64`. | Nếu ép cả cột `Score` thành số sẽ mất nhãn `EDV` (`low` – `very high`); nếu để `ZIP Code`/`Facility ID` dạng số nguyên sẽ mất chữ số `0` đầu ở 352 – 854 bệnh viện, làm hỏng khóa ghép. |
 | **Danh mục chưa chuẩn hóa** (khoảng trắng thừa, sai chữ hoa/thường ở `EDV`, `State`, `Hospital Type`, `Hospital Ownership`, `Emergency Services`) — **3.474 ô** được chuẩn hóa | Gộp khoảng trắng liên tiếp, chuẩn hóa `EDV` về chữ thường hợp lệ (`low`, `medium`, `high`, `very high`), `State` về chữ in hoa, và ánh xạ `Hospital Type`/`Hospital Ownership` về danh mục chuẩn trong `cau_hinh.yaml`. | Nếu không chuẩn hóa trước khi `groupby`, cùng một nhóm (ví dụ `"Very  High"` và `"very high"`, hoặc `"proprietary "` và `"Proprietary"`) sẽ bị tách thành nhiều nhóm khác nhau, làm sai lệch kết quả so sánh. |
 
-## Ket qua chinh
+## Kết quả chính
 
 Kết quả tổng hợp trên **3.772 bệnh viện** có dữ liệu `EDV` và `OP_18b` hợp lệ (tương ứng đầu ra của `tra_loi_cau_hoi` và `ket_qua/tom_tat.json`):
 
@@ -153,11 +153,11 @@ Kết quả tổng hợp trên **3.772 bệnh viện** có dữ liệu `EDV` và
   - **Critical Access Hospitals** (`n = 1.039`): chỉ xuất hiện ở mức `low` (`114,0` phút, `n = 1.008`) và `medium` (`134,0` phút, `n = 31`), không có bệnh viện nào ở mức `high`/`very high`.
 - **4 biểu đồ xuất ra trong `ket_qua/hinh/` (200 DPI):**
   - `ket_qua/hinh/01_thoi_gian_cho_theo_edv.png`
-  - `ket_qua/hinh/02_faceted_boxplot_loai_hinh_edv.png`
-  - `ket_qua/hinh/03_heatmap_trung_vi_so_huu_edv.png`
-  - `ket_qua/hinh/04_dumbbell_chenh_lech_edv_theo_state.png`
+  - `ket_qua/hinh/02_muc_tang_theo_so_huu.png`
+  - `ket_qua/hinh/03_phan_bo_va_kiem_soat_theo_loai_hinh.png`
+  - `ket_qua/hinh/04_kiem_soat_qua_tai_heatmap.png`
 
-## Moi truong
+## Môi trường
 
 - **Phiên bản Python đã chạy thử:** `Python 3.13.15`
 - **Hệ điều hành đã chạy thử:** `macOS 27.0.1`
