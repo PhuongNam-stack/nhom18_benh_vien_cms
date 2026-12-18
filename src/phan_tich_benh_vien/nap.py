@@ -7,7 +7,9 @@ from .cau_hinh import CauHinh
 from .lop_co_so import (
     BangRongError,
     BoNapCoSo,
+    LoiCauHinhError,
     LoiKhoaGhepError,
+    TepKhongTonTaiError,
     ThieuCotError
 )
 
@@ -181,7 +183,7 @@ class BoHopNhatDuLieu:
         if not isinstance(bo_nap_chi_so, BoNapCoSo) or not isinstance(
             bo_nap_benh_vien, BoNapCoSo
         ):
-            raise TypeError("Hai bo nap truyen vao phai ke thua BoNapCoSo.")
+            raise LoiCauHinhError("Hai bo nap truyen vao phai ke thua BoNapCoSo.")
         
         self._bo_nap_chi_so: BoNapCoSo = bo_nap_chi_so
         self._bo_nap_benh_vien: BoNapCoSo = bo_nap_benh_vien
@@ -288,7 +290,7 @@ class BoHopNhatDuLieu:
                 tep_bv = tep_csv
 
         if tep_chi_so is None or tep_bv is None:
-            raise FileNotFoundError(
+            raise TepKhongTonTaiError(
                 f"Khong tim du 2 tep CSV CMS hop le trong thu muc: {thu_muc_path}"
             )
         return (tep_chi_so, tep_bv)
@@ -313,7 +315,7 @@ class BoHopNhatDuLieu:
         """
         thu_muc_path = Path(thu_muc)
         if not thu_muc_path.is_dir():
-            raise FileNotFoundError(f"Thu muc du lieu khong ton tai: {thu_muc_path}")
+            raise TepKhongTonTaiError(f"Thu muc du lieu khong ton tai: {thu_muc_path}")
 
         ch = cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml()
         cot_cfg = ch.lay_muc("cot_bat_buoc")
@@ -491,7 +493,7 @@ def nap_du_lieu_tu_duong_dan(
 
     thu_muc = Path(duong_dan)
     if not thu_muc.exists():
-        raise FileNotFoundError(f"Duong dan khong ton tai: {thu_muc}")
+        raise TepKhongTonTaiError(f"Duong dan khong ton tai: {thu_muc}")
 
     if thu_muc.is_dir():
         bo_hop_nhat = BoHopNhatDuLieu.tu_thu_muc(thu_muc, cau_hinh=cau_hinh)
