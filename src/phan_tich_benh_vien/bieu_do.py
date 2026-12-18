@@ -1,4 +1,4 @@
-"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu theo quy mo luu luong."""
+"""Mo-dun truc quan hoa du lieu thoi gian cho khoa cap cuu ."""
 
 from __future__ import annotations
 
@@ -9,19 +9,27 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
-import numpy as np
+from matplotlib.patches import Patch
 import pandas as pd
 import seaborn as sns
 
 from .cau_hinh import CauHinh
 from .lop_co_so import BangRongError
+from .phan_tich import PhanTichBenhVien
 
 
 class BoVeBieuDo:
+    """Lop tao va xuat cac bieu do PNG do phan giai cao cho bai toan EDV va OP_18b.
+
+    Ap dung quan he chua (composition) voi CauHinh de lay thu tu EDV, nguong cho cao
+    va do phan giai DPI.
+    """
+
     def __init__(self, cau_hinh: CauHinh | None = None) -> None:
         self._cau_hinh: CauHinh = (
             cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml()
         )
+        self._phan_tich: PhanTichBenhVien = PhanTichBenhVien(self._cau_hinh)
 
     @property
     def cau_hinh(self) -> CauHinh:
@@ -39,53 +47,75 @@ class BoVeBieuDo:
         plt.close(fig)
         return duong_dan
 
-    @staticmethod
-    def _thong_ke_nhom(series: pd.Series) -> tuple[int, float, float]:
-        s = pd.to_numeric(series, errors="coerce").dropna()
-        if s.empty:
-            return 0, float("nan"), float("nan")
-        return int(len(s)), float(s.median()), float(s.quantile(0.75) - s.quantile(0.25))
+    def ve_bieu_do(
+        self,
+        df: pd.DataFrame,
+        thu_muc_ra: str | Path,
+    ) -> list[Path]:
+        if df.empty:
+            raise BangRongError("Khong the ve bieu do tren DataFrame rong.")
 
-    @staticmethod
-    def _lay_bang(
-        df: pd.DataFrame, edv: str, cho: str, kg: str
-    ) -> pd.DataFrame:
-        if "Measure ID" in df.columns and "Score" in df.columns:
-            ed_df = df[df["Measure ID"].astype(str) == edv][[kg, "Score"]].rename(
-                columns={"Score": edv}
-            )
-            col = "Score_so" if "Score_so" in df.columns else "Score"
-            cho_df = df[df["Measure ID"].astype(str) == cho][[kg, col]].rename(
-                columns={col: cho}
-            )
-            return ed_df.merge(cho_df, on=kg, how="inner")
+        muc_pt = self._cau_hinh.lay_muc("phan_tich")
+        ma_edv = str(muc_pt.get("ma_edv", "EDV"))
+        ma_cho_ed = str(muc_pt.get("ma_cho_ed", "OP_18b"))
+        thu_tu = self._cau_hinh.thu_tu_edv
+        dpi = self._cau_hinh.dpi_bieu_do
 
-        if {edv, cho}.issubset(df.columns):
-            cols = [kg, edv, cho] if kg in df.columns else [edv, cho]
-            return df[cols].copy()
+        bang_ed = self._phan_tich.chuan_bi_bang_ed(
+            df,
+            ma_edv=ma_edv,
+            ma_cho_ed=ma_cho_ed,
+            thu_tu_edv=thu_tu,
+            khoa_ghep=self._cau_hinh.khoa_ghep,
+        )
+        if bang_ed.empty:
+            raise BangRongError("Khong co du lieu EDV va OP_18b hop le de ve bieu do.")
 
-        return pd.DataFrame()
+        thu_muc_dich = Path(thu_muc_ra)
+        thu_muc_dich.mkdir(parents=True, exist_ok=True)
+        self._thiet_lap_phong_cach()
+
+        thu_tu_co_mat = [
+            muc for muc in thu_tu if muc in set(bang_ed[ma_edv].astype(str).unique())
+        ]
+
+        danh_sach_tep = [
+            self._ve_bieu_do_tong_quan_edv(
+                bang_ed, thu_muc_dich, ma_edv, ma_cho_ed, thu_tu_co_mat, dpi
+            ),
+            self._ve_bieu_do_so_huu(
+                bang_ed, thu_muc_dich, ma_edv, thu_tu_co_mat, dpi
+            ),
+            self._ve_bieu_do_loai_hinh(
+                bang_ed, thu_muc_dich, ma_edv, ma_cho_ed, thu_tu_co_mat, dpi
+            ),
+            self._ve_heatmap_kiem_soat(
+                bang_ed, thu_muc_dich, ma_edv, thu_tu_co_mat, dpi
+            ),
+        ]
+        return danh_sach_tep
 
     def _ve_bieu_do_tong_quan_edv(
         self,
-        bang: pd.DataFrame,
-        ra: Path,
-        edv: str,
-        cho: str,
-        co_mat: list[str],
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        ma_cho_ed: str,
+        thu_tu_co_mat: list[str],
         dpi: int,
     ) -> Path:
+        """Ve bieu do phan phoi OP_18b theo tung muc luu luong EDV."""
         fig, ax = plt.subplots(figsize=(10.5, 6.2))
         nguong = self._cau_hinh.nguong_cho_cao_phut
 
         du_lieu_nhom = [
-            bang.loc[bang[edv].astype(str) == muc, cho]
+            bang_ed.loc[bang_ed[ma_edv].astype(str) == muc, ma_cho_ed]
             .dropna()
             .to_numpy(dtype="float64")
-            for muc in co_mat
+            for muc in thu_tu_co_mat
         ]
-        vi_tri = list(range(len(co_mat)))
-        bang_mau = sns.color_palette("YlOrRd", n_colors=max(1, len(co_mat)))
+        vi_tri = list(range(len(thu_tu_co_mat)))
+        bang_mau = sns.color_palette("YlOrRd", n_colors=max(1, len(thu_tu_co_mat)))
 
         bp = ax.boxplot(
             du_lieu_nhom,
@@ -110,18 +140,20 @@ class BoVeBieuDo:
             hop.set_edgecolor("#444444")
             hop.set_linewidth(1.0)
 
+        thong_ke = self._phan_tich.tong_hop(bang_ed, [ma_edv])
         trung_vi_theo_muc: dict[str, float] = {}
-        y_max = float(bang[cho].max()) if not bang.empty else 0.0
+        y_max = float(bang_ed[ma_cho_ed].max())
         ax.set_ylim(bottom=0, top=max(y_max * 1.32, nguong * 1.18, 10.0))
 
         trung_vi_x: list[int] = []
         trung_vi_y: list[float] = []
-        for idx, muc in enumerate(co_mat):
-            n_val, tv, iqr_val = self._thong_ke_nhom(
-                bang.loc[bang[edv].astype(str) == muc, cho]
-            )
-            if n_val == 0 or np.isnan(tv):
+        for idx, muc in enumerate(thu_tu_co_mat):
+            dong = thong_ke[thong_ke[ma_edv] == muc]
+            if dong.empty:
                 continue
+            tv = float(dong["trung_vi"].iloc[0])
+            iqr_val = float(dong["iqr"].iloc[0])
+            n_val = int(dong["so_benh_vien"].iloc[0])
             trung_vi_theo_muc[muc] = tv
             trung_vi_x.append(idx)
             trung_vi_y.append(tv)
@@ -160,9 +192,9 @@ class BoVeBieuDo:
             label=f"Ngưỡng chờ cao ({nguong:.0f} phút)",
         )
 
-        if len(co_mat) >= 2:
-            muc_dau = co_mat[0]
-            muc_cuoi = co_mat[-1]
+        if len(thu_tu_co_mat) >= 2:
+            muc_dau = thu_tu_co_mat[0]
+            muc_cuoi = thu_tu_co_mat[-1]
             if muc_dau in trung_vi_theo_muc and muc_cuoi in trung_vi_theo_muc:
                 tv_dau = trung_vi_theo_muc[muc_dau]
                 tv_cuoi = trung_vi_theo_muc[muc_cuoi]
@@ -186,7 +218,7 @@ class BoVeBieuDo:
                 )
 
         ax.set_xticks(vi_tri)
-        ax.set_xticklabels(co_mat)
+        ax.set_xticklabels(thu_tu_co_mat)
         ax.legend(loc="lower right", fontsize=8.5, framealpha=0.92)
         ax.set_title(
             "Phân bố thời gian chờ cấp cứu (OP_18b) theo quy mô lưu lượng (EDV)",
@@ -196,266 +228,318 @@ class BoVeBieuDo:
         )
         ax.set_xlabel("Quy mô lưu lượng khoa cấp cứu (EDV)", fontsize=11)
         ax.set_ylabel("Thời gian chờ trung vị OP_18b (phút)", fontsize=11)
-        return self._luu_hinh(fig, ra / "01_thoi_gian_cho_theo_edv.png", dpi)
-
-    def _ve_faceted_boxplot_loai_hinh(
+        return self._luu_hinh(fig, thu_muc_ra / "01_thoi_gian_cho_theo_edv.png", dpi)
+    def _ve_bieu_do_so_huu(
         self,
-        bang: pd.DataFrame,
-        ra: Path,
-        edv: str,
-        cho: str,
-        co_mat: list[str],
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        thu_tu_co_mat: list[str],
         dpi: int,
     ) -> Path:
-        """Vẽ cụm biểu đồ hộp theo từng loại hình bệnh viện và nhóm lưu lượng."""
-        loai = (
-            bang["Hospital Type"].fillna("Không rõ")
-            if "Hospital Type" in bang.columns
-            else None
+        """Ve bieu do quy dao va muc tang thoi gian cho theo Hospital Ownership."""
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.5))
+
+        if "Hospital Ownership" not in bang_ed.columns:
+            ax1.text(0.5, 0.5, "Khong co cot Hospital Ownership", ha="center")
+            ax2.axis("off")
+            return self._luu_hinh(fig, thu_muc_ra / "02_muc_tang_theo_so_huu.png", dpi)
+
+        bang_nhom = self._phan_tich.tong_hop(bang_ed, ["Hospital Ownership", ma_edv])
+        pivot_tv = bang_nhom.pivot(
+            index="Hospital Ownership", columns=ma_edv, values="trung_vi"
         )
-        ds = sorted(loai.unique().tolist()) if loai is not None else ["Không rõ"]
-        so_cot = max(1, len(ds))
-        fig, axes = plt.subplots(
-            1, so_cot, figsize=(min(24.0, 5.5 * so_cot), 4.5), squeeze=False
+        cot_ton_tai = [c for c in thu_tu_co_mat if c in pivot_tv.columns]
+        pivot_tv = pivot_tv[cot_ton_tai]
+
+        for nhom, dong in pivot_tv.iterrows():
+            dong_hop_le = dong.dropna()
+            if dong_hop_le.empty:
+                continue
+            ax1.plot(
+                dong_hop_le.index.tolist(),
+                dong_hop_le.values.tolist(),
+                marker="o",
+                linewidth=2,
+                label=str(nhom),
+            )
+
+        ax1.set_title(
+            "Trung vị OP_18b qua các mức EDV theo hình thức sở hữu",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax1.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax1.set_ylabel("Thời gian chờ trung vị (phút)", fontsize=10.5)
+        _, y_max = ax1.get_ylim()
+        ax1.set_ylim(0, max(y_max * 1.32, 10.0))
+        ax1.legend(
+            loc="upper left",
+            ncol=2,
+            fontsize=7.0,
+            framealpha=0.92,
+            title="Hospital Ownership",
+            title_fontsize=8.0,
         )
 
-        for i, l in enumerate(ds):
-            ax = axes[0][i]
-            sub = bang[loai == l] if loai is not None else bang
-            vals = [
-                sub.loc[sub[edv] == m, cho].dropna().to_numpy(dtype="float64")
-                for m in co_mat
+        muc_thap = thu_tu_co_mat[0]
+        muc_cao_nhat = thu_tu_co_mat[-1]
+        if muc_thap in pivot_tv.columns and muc_cao_nhat in pivot_tv.columns:
+            delta_s = (pivot_tv[muc_cao_nhat] - pivot_tv[muc_thap]).dropna().sort_values()
+        else:
+            delta_s = pd.Series(dtype="float64")
+
+        if not delta_s.empty:
+            mau_sac = [
+                "#2A9D8F" if gt < delta_s.median() else "#E76F51"
+                for gt in delta_s.values
             ]
-            bp = ax.boxplot(vals, tick_labels=co_mat, patch_artist=True)
-            for p in bp["boxes"]:
-                p.set_facecolor("#c6dbef")
-                p.set_edgecolor("#08519c")
-            ax.set_title(str(l), color="#08306b")
-            ax.set_ylabel("Thời gian chờ (phút)")
+            bars = ax2.barh(
+                delta_s.index.tolist(),
+                delta_s.values.tolist(),
+                color=mau_sac,
+                edgecolor="#333333",
+                linewidth=0.5,
+            )
+            ax2.axvline(0, color="#444444", linewidth=0.9, linestyle="--")
+            for bar in bars:
+                rong = bar.get_width()
+                ax2.text(
+                    rong + (1.5 if rong >= 0 else -1.5),
+                    bar.get_y() + bar.get_height() / 2,
+                    f"{rong:+.1f}p",
+                    va="center",
+                    ha="left" if rong >= 0 else "right",
+                    fontsize=8.5,
+                )
+            x_min, x_max = ax2.get_xlim()
+            ax2.set_xlim(x_min - 5, x_max + 20)
+        else:
+            ax2.text(
+                0.5,
+                0.5,
+                f"Khong du du lieu so sanh {muc_thap} -> {muc_cao_nhat}",
+                ha="center",
+                va="center",
+            )
+
+        ax2.set_title(
+            f"Mức tăng trung vị OP_18b ({muc_thap} -> {muc_cao_nhat})",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax2.set_xlabel("Chênh lệch thời gian chờ (phút)", fontsize=10.5)
 
         fig.suptitle(
-            "Thời gian chờ cấp cứu theo loại hình bệnh viện và quy mô lưu lượng",
-            fontsize=13,
+            "So sánh mức tăng thời gian chờ cấp cứu giữa các hình thức sở hữu",
+            fontsize=13.5,
+            fontweight="bold",
+            y=1.02,
+        )
+        fig.tight_layout()
+        return self._luu_hinh(fig, thu_muc_ra / "02_muc_tang_theo_so_huu.png", dpi)
+    def _ve_bieu_do_loai_hinh(
+        self,
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        ma_cho_ed: str,
+        thu_tu_co_mat: list[str],
+        dpi: int,
+    ) -> Path:
+        """Ve bieu do phan bo OP_18b va co cau luu luong theo Hospital Type."""
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6))
+        nguong = self._cau_hinh.nguong_cho_cao_phut
+
+        if "Hospital Type" not in bang_ed.columns:
+            ax1.text(0.5, 0.5, "Khong co cot Hospital Type", ha="center")
+            ax2.axis("off")
+            return self._luu_hinh(
+                fig, thu_muc_ra / "03_phan_bo_va_kiem_soat_theo_loai_hinh.png", dpi
+            )
+
+        ds_loai_hinh = sorted(bang_ed["Hospital Type"].dropna().unique().tolist())
+        bang_mau = sns.color_palette("Set2", n_colors=max(1, len(ds_loai_hinh)))
+        so_nhom = max(1, len(ds_loai_hinh))
+        do_rong_cum = 0.72
+        do_rong_hop = do_rong_cum / so_nhom
+
+        tay_cam_chu_giai: list[Patch] = []
+        for idx_lh, (loai_hinh, mau) in enumerate(zip(ds_loai_hinh, bang_mau)):
+            du_lieu_lh: list[object] = []
+            vi_tri_lh: list[float] = []
+            lech = (idx_lh - (so_nhom - 1) / 2.0) * do_rong_hop
+            for idx_edv, muc in enumerate(thu_tu_co_mat):
+                mang = (
+                    bang_ed.loc[
+                        (bang_ed["Hospital Type"] == loai_hinh)
+                        & (bang_ed[ma_edv].astype(str) == muc),
+                        ma_cho_ed,
+                    ]
+                    .dropna()
+                    .to_numpy(dtype="float64")
+                )
+                if len(mang) > 0:
+                    du_lieu_lh.append(mang)
+                    vi_tri_lh.append(idx_edv + lech)
+
+            if du_lieu_lh:
+                bp = ax1.boxplot(
+                    du_lieu_lh,
+                    positions=vi_tri_lh,
+                    widths=do_rong_hop * 0.85,
+                    orientation="vertical",
+                    patch_artist=True,
+                    showfliers=False,
+                    medianprops={"color": "#1D1D1D", "linewidth": 1.6},
+                    whiskerprops={"color": "#555555", "linewidth": 1.0},
+                    capprops={"color": "#555555", "linewidth": 1.0},
+                )
+                for hop in bp["boxes"]:
+                    hop.set_facecolor(mau)
+                    hop.set_edgecolor("#444444")
+                    hop.set_linewidth(0.8)
+            tay_cam_chu_giai.append(
+                Patch(facecolor=mau, edgecolor="#444444", label=str(loai_hinh))
+            )
+
+        ax1.axhline(
+            nguong,
+            color="#C53030",
+            linestyle="--",
+            linewidth=1.1,
+            alpha=0.8,
+        )
+        ax1.set_xticks(range(len(thu_tu_co_mat)))
+        ax1.set_xticklabels(thu_tu_co_mat)
+        ax1.set_title(
+            "Phân bố OP_18b theo EDV và loại hình bệnh viện",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax1.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax1.set_ylabel("Thời gian chờ OP_18b (phút)", fontsize=10.5)
+        _, y_max_1 = ax1.get_ylim()
+        ax1.set_ylim(0, max(y_max_1 * 1.15, nguong * 1.1, 10.0))
+        ax1.legend(
+            handles=tay_cam_chu_giai,
+            title="Hospital Type",
+            fontsize=8,
+            title_fontsize=9,
+            loc="upper left",
+        )
+
+        dem_nhom = (
+            bang_ed.groupby(["Hospital Type", ma_edv], observed=True)
+            .size()
+            .unstack(fill_value=0)
+        )
+        cot_co_mat = [c for c in thu_tu_co_mat if c in dem_nhom.columns]
+        dem_nhom = dem_nhom[cot_co_mat]
+        dem_nhom.plot(
+            kind="bar",
+            stacked=True,
+            colormap="YlOrRd",
+            edgecolor="#333333",
+            linewidth=0.5,
+            ax=ax2,
+        )
+        ax2.set_title(
+            "Cơ cấu quy mô EDV theo từng loại hình bệnh viện",
+            fontsize=11.5,
+            fontweight="bold",
+        )
+        ax2.set_xlabel("Loại hình bệnh viện", fontsize=10.5)
+        ax2.set_ylabel("Số lượng bệnh viện", fontsize=10.5)
+        for nhan in ax2.get_xticklabels():
+            nhan.set_rotation(15)
+            nhan.set_horizontalalignment("right")
+        ax2.legend(title="Mức EDV", fontsize=8.5, title_fontsize=9)
+
+        fig.suptitle(
+            "Khác biệt về cấu trúc quy mô và kiểm soát thời gian chờ theo Hospital Type",
+            fontsize=13.5,
             fontweight="bold",
             y=1.02,
         )
         fig.tight_layout()
         return self._luu_hinh(
-            fig, ra / "02_faceted_boxplot_loai_hinh_edv.png", dpi
+            fig, thu_muc_ra / "03_phan_bo_va_kiem_soat_theo_loai_hinh.png", dpi
         )
-
-    def _ve_heatmap_trung_vi_so_huu(
+    def _ve_heatmap_kiem_soat(
         self,
-        bang: pd.DataFrame,
-        ra: Path,
-        edv: str,
-        cho: str,
-        co_mat: list[str],
+        bang_ed: pd.DataFrame,
+        thu_muc_ra: Path,
+        ma_edv: str,
+        thu_tu_co_mat: list[str],
         dpi: int,
     ) -> Path:
-        """Vẽ bản đồ nhiệt trung vị thời gian chờ theo hình thức sở hữu và lưu lượng."""
-        fig, ax = plt.subplots(figsize=(9.5, 6.4))
-        da_ve = False
+        """Ve ban do nhiet Trung vi va IQR cua OP_18b theo Ownership x EDV."""
+        fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(15, 6.5))
 
-        if "Hospital Ownership" in bang.columns:
-            sub = bang.copy()
-            sub["Hospital Ownership"] = (
-                sub["Hospital Ownership"].fillna("").astype(str).str.strip()
+        if "Hospital Ownership" not in bang_ed.columns:
+            ax1.text(0.5, 0.5, "Khong co cot Hospital Ownership", ha="center")
+            ax2.axis("off")
+            return self._luu_hinh(
+                fig, thu_muc_ra / "04_kiem_soat_qua_tai_heatmap.png", dpi
             )
-            sub = sub[sub["Hospital Ownership"] != ""]
-            if not sub.empty:
-                piv = sub.pivot_table(
-                    index="Hospital Ownership",
-                    columns=edv,
-                    values=cho,
-                    aggfunc="median",
-                    observed=False,
-                )
-                cols = [c for c in co_mat if c in piv.columns]
-                matran = piv[cols] if cols else piv
-                if not matran.empty and not matran.isna().all().all():
-                    sns.heatmap(
-                        matran,
-                        annot=True,
-                        fmt=".1f",
-                        cmap="YlOrRd",
-                        linewidths=0.5,
-                        linecolor="#FFFFFF",
-                        cbar_kws={"label": "Trung vị thời gian chờ (phút)"},
-                        ax=ax,
-                    )
-                    da_ve = True
 
-        if not da_ve:
-            ax.text(
-                0.5,
-                0.5,
-                "Không có dữ liệu hợp lệ cho Hospital Ownership & EDV",
-                ha="center",
-                va="center",
-                transform=ax.transAxes,
-                fontsize=11,
-                color="#555555",
-            )
-            ax.set_xticks([])
-            ax.set_yticks([])
+        bang_nhom = self._phan_tich.tong_hop(bang_ed, ["Hospital Ownership", ma_edv])
+        pivot_tv = bang_nhom.pivot(
+            index="Hospital Ownership", columns=ma_edv, values="trung_vi"
+        )
+        pivot_iqr = bang_nhom.pivot(
+            index="Hospital Ownership", columns=ma_edv, values="iqr"
+        )
+        cot_co_mat = [c for c in thu_tu_co_mat if c in pivot_tv.columns]
+        pivot_tv = pivot_tv[cot_co_mat]
+        pivot_iqr = pivot_iqr[cot_co_mat]
 
-        ax.set_xlabel("Nhóm quy mô lưu lượng bệnh nhân", fontsize=10.5)
-        ax.set_ylabel("Hình thức sở hữu bệnh viện", fontsize=10.5)
-        ax.set_title(
-            "Trung vị thời gian chờ cấp cứu theo hình thức sở hữu và quy mô lưu lượng",
-            fontsize=12.5,
+        sns.heatmap(
+            pivot_tv,
+            annot=True,
+            fmt=".1f",
+            cmap="YlOrRd",
+            linewidths=0.5,
+            cbar_kws={"label": "Phút"},
+            ax=ax1,
+        )
+        ax1.set_title("Trung vị thời gian chờ OP_18b (phút)", fontsize=11.5, fontweight="bold")
+        ax1.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax1.set_ylabel("Hình thức sở hữu", fontsize=10.5)
+
+        sns.heatmap(
+            pivot_iqr,
+            annot=True,
+            fmt=".1f",
+            cmap="PuBu",
+            linewidths=0.5,
+            cbar_kws={"label": "IQR (phút)"},
+            ax=ax2,
+        )
+        ax2.set_title(
+            "Độ phân tán IQR (khả năng kiểm soát đồng đều)",
+            fontsize=11.5,
             fontweight="bold",
+        )
+        ax2.set_xlabel("Quy mô EDV", fontsize=10.5)
+        ax2.set_ylabel("")
+        ax2.set_yticklabels([])
+
+        fig.suptitle(
+            "Bản đồ nhiệt mức chờ và khả năng kiểm soát quá tải theo hình thức sở hữu",
+            fontsize=13.5,
+            fontweight="bold",
+            y=1.02,
         )
         fig.tight_layout()
         return self._luu_hinh(
-            fig, ra / "03_heatmap_trung_vi_so_huu_edv.png", dpi
+            fig, thu_muc_ra / "04_kiem_soat_qua_tai_heatmap.png", dpi
         )
-
-    def _ve_dumbbell_chenh_lech_state(
-        self,
-        bang: pd.DataFrame,
-        ra: Path,
-        edv: str,
-        cho: str,
-        co_mat: list[str],
-        dpi: int,
-    ) -> Path:
-        fig, ax = plt.subplots(figsize=(10.5, 6.8))
-
-        if "State" in bang.columns and len(co_mat) >= 2:
-            thap, cao = co_mat[0], co_mat[-1]
-            piv = bang.dropna(subset=["State"]).pivot_table(
-                index="State",
-                columns=edv,
-                values=cho,
-                aggfunc="median",
-                observed=False,
-            )
-
-            if {thap, cao}.issubset(piv.columns):
-                ss = (
-                    piv[[thap, cao]]
-                    .dropna()
-                    .assign(diff=lambda d: d[cao] - d[thap])
-                )
-                if not ss.empty:
-                    top_idx = (
-                        ss["diff"].abs().sort_values(ascending=False).head(15).index
-                    )
-                    ss = ss.reindex(top_idx).iloc[::-1]
-                    ys = np.arange(len(ss))
-
-                    for y, (_, r) in enumerate(ss.iterrows()):
-                        mau = "#C53030" if r["diff"] >= 0 else "#2B6CB0"
-                        ax.plot([r[thap], r[cao]], [y, y], color=mau, linewidth=2.4)
-                        ax.text(
-                            max(r[thap], r[cao]) + 4.0,
-                            y,
-                            f"{r['diff']:+.1f}p",
-                            va="center",
-                            color=mau,
-                        )
-
-                    ax.scatter(
-                        ss[thap], ys, color="#3182BD", label=f"Lưu lượng {thap}"
-                    )
-                    ax.scatter(
-                        ss[cao], ys, color="#D53E4F", label=f"Lưu lượng {cao}"
-                    )
-                    ax.set_yticks(ys)
-                    ax.set_yticklabels(ss.index.astype(str))
-                    ax.legend(loc="lower right")
-
-        ax.set_xlabel("Thời gian chờ trung vị (phút)", fontsize=10.5)
-        ax.set_ylabel("Khu vực / Tiểu bang", fontsize=10.5)
-        ax.set_title(
-            "Chênh lệch trung vị thời gian chờ cấp cứu giữa hai nhóm lưu lượng theo khu vực",
-            fontsize=12.5,
-            fontweight="bold",
-        )
-        return self._luu_hinh(
-            fig, ra / "04_dumbbell_chenh_lech_edv_theo_state.png", dpi
-        )
-
-    def ve_bieu_do(
-        self,
-        df: pd.DataFrame,
-        thu_muc_ra: str | Path,
-        df_benh_vien: pd.DataFrame | None = None,
-    ) -> list[Path]:
-        """Tạo và lưu đủ 4 biểu đồ phân tích thời gian chờ cấp cứu theo lưu lượng."""
-        if df.empty:
-            raise BangRongError("DataFrame rỗng.")
-
-        mp = self._cau_hinh.lay_muc("phan_tich")
-        edv = str(mp.get("ma_edv", "EDV"))
-        cho = str(mp.get("ma_cho_ed", "OP_18b"))
-        kg = str(getattr(self._cau_hinh, "khoa_ghep", "Facility ID"))
-        tt = list(self._cau_hinh.thu_tu_edv)
-        dpi = int(self._cau_hinh.dpi_bieu_do)
-
-        bang = self._lay_bang(df, edv, cho, kg)
-        if bang.empty:
-            raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
-
-        bang[edv] = bang[edv].astype(str).str.strip()
-        bang[cho] = pd.to_numeric(bang[cho], errors="coerce")
-        bang = bang.dropna(subset=[edv, cho]).loc[lambda d: d[edv].isin(tt)]
-        if bang.empty:
-            raise BangRongError("Không có dữ liệu hợp lệ để vẽ biểu đồ.")
-
-        phu_cols = [
-            c
-            for c in ("Hospital Type", "Hospital Ownership", "State")
-            if c in df.columns
-        ]
-        if phu_cols and kg in df.columns and kg in bang.columns:
-            bang = bang.merge(
-                df[[kg, *phu_cols]].drop_duplicates(kg),
-                on=kg,
-                how="left",
-            )
-        elif (
-            df_benh_vien is not None
-            and not df_benh_vien.empty
-            and kg in df_benh_vien.columns
-            and kg in bang.columns
-        ):
-            bv_cols = [
-                c
-                for c in ("Hospital Type", "Hospital Ownership", "State")
-                if c in df_benh_vien.columns
-            ]
-            if bv_cols:
-                bang = bang.merge(
-                    df_benh_vien[[kg, *bv_cols]].drop_duplicates(kg),
-                    on=kg,
-                    how="left",
-                )
-
-        ra = Path(thu_muc_ra)
-        ra.mkdir(parents=True, exist_ok=True)
-        self._thiet_lap_phong_cach()
-        co_mat = [m for m in tt if m in set(bang[edv].astype(str).unique())]
-
-        return [
-            self._ve_bieu_do_tong_quan_edv(bang, ra, edv, cho, co_mat, dpi),
-            self._ve_faceted_boxplot_loai_hinh(bang, ra, edv, cho, co_mat, dpi),
-            self._ve_heatmap_trung_vi_so_huu(bang, ra, edv, cho, co_mat, dpi),
-            self._ve_dumbbell_chenh_lech_state(bang, ra, edv, cho, co_mat, dpi),
-        ]
-
     def __repr__(self) -> str:
-        """Trả về chuỗi biểu diễn cấu hình DPI của bộ vẽ biểu đồ."""
         ten_lop = type(self).__name__
         return f"{ten_lop}(dpi={self._cau_hinh.dpi_bieu_do})"
 
 
-def ve_bieu_do(
-    df: pd.DataFrame,
-    thu_muc_ra: str | Path,
-    df_benh_vien: pd.DataFrame | None = None,
-) -> list[Path]:
-    """Hàm tiện ích khởi tạo BoVeBieuDo mặc định và xuất 4 biểu đồ PNG."""
-    return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra, df_benh_vien)
+def ve_bieu_do(df: pd.DataFrame, thu_muc_ra: str | Path) -> list[Path]:
+    return BoVeBieuDo().ve_bieu_do(df, thu_muc_ra)

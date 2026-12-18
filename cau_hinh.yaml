@@ -107,7 +107,9 @@ lam_sach:
     Physician: "Khac (Physician/Tribal/DoD)"
     Tribal: "Khac (Physician/Tribal/DoD)"
     Department of Defense: "Khac (Physician/Tribal/DoD)"
-
+  mien_danh_gia_sao: [1,5]
+  tien_to_chi_so_cho: "OP_18"
+    
 phan_tich:
   ma_edv: EDV
   ma_cho_ed: OP_18b
