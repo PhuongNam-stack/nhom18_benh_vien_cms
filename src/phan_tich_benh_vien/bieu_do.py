@@ -191,14 +191,14 @@ class BoVeBieuDo:
         bp = ax.boxplot(
             du_lieu_nhom,
             positions=vi_tri,
-            widths=0.52,
+            widths=0.51,
             orientation="vertical",
             patch_artist=True,
             showfliers=True,
             flierprops={
                 "marker": "o",
-                "markersize": 2.5,
-                "alpha": 0.35,
+                "markersize": 5,
+                "alpha": 0.5,
                 "markerfacecolor": "#666666",
                 "markeredgecolor": "none",
             },
