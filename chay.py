@@ -216,7 +216,7 @@ class QuyTrinhDuAn:
             DataFrame da hop nhat tu 2 nguon CSV va luu xuong data/interim/.
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu nguon khong hop le.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu nguon khong hop le.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
@@ -257,7 +257,7 @@ class QuyTrinhDuAn:
             Bo ba (df_sach, thong_ke_lam_sach, so_dong_tho).
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
@@ -356,7 +356,7 @@ class QuyTrinhDuAn:
             Cap (df_sach, danh_sach_duong_dan_bang).
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
@@ -480,7 +480,7 @@ class QuyTrinhDuAn:
             Danh sach cac doi tuong Path toi cac tep PNG da tao.
 
         Ngoai le:
-            FileNotFoundError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
