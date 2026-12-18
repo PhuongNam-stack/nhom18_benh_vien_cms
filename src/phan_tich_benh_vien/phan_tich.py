@@ -8,7 +8,7 @@ import numpy as np
 import pandas as pd
 
 from .cau_hinh import CauHinh
-from .lop_co_so import BangRongError, ThieuCotError
+from .lop_co_so import BangRongError,LoiCauHinhError,ThieuCotError
 
 
 def _phan_vi_25(s: pd.Series) -> float:
@@ -304,7 +304,7 @@ class PhanTichBenhVien:
         if df.empty:
             raise BangRongError("Khong the tong hop tren DataFrame rong.")
         if not theo:
-            raise ValueError("Danh sach cot gom nhom 'theo' khong duoc rong.")
+            raise LoiCauHinhError("Danh sach cot gom nhom 'theo' khong duoc rong.")
 
         muc_pt = self._cau_hinh.lay_muc("phan_tich")
         muc_ls = self._cau_hinh.lay_muc("lam_sach")
