@@ -96,7 +96,7 @@ class CauHinh:
             Khong phat sinh ngoai le.
         """
         duong_dan = Path(duong_dan_tuong_doi)
-        if duong_dan.is_absolute(): 
+        if duong_dan.is_absolute():
             return duong_dan
         return self._thu_muc_goc / duong_dan
 
