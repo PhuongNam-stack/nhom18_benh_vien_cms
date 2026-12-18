@@ -7,8 +7,11 @@ from .cau_hinh import CauHinh
 from .lop_co_so import (
     BangRongError,
     BoNapCoSo,
+    LoiCauHinhError,
     LoiKhoaGhepError,
-    ThieuCotError
+    TepKhongTonTaiError,
+    ThieuCotError,
+    LoiKieuDuLieuError
 )
 
 def _doc_csv_an_toan(duong_dan: Path) -> pd.DataFrame:
@@ -176,12 +179,12 @@ class BoHopNhatDuLieu:
             Khong tra ve gia tri.
 
         Ngoai le:
-            TypeError: Neu bo nap khong ke thua BoNapCoSo.
+            LoiKieuDuLieuError: Neu bo nap khong ke thua BoNapCoSo.
         """
         if not isinstance(bo_nap_chi_so, BoNapCoSo) or not isinstance(
             bo_nap_benh_vien, BoNapCoSo
         ):
-            raise TypeError("Hai bo nap truyen vao phai ke thua BoNapCoSo.")
+            raise LoiKieuDuLieuError("Hai bo nap truyen vao phai ke thua BoNapCoSo.")
         
         self._bo_nap_chi_so: BoNapCoSo = bo_nap_chi_so
         self._bo_nap_benh_vien: BoNapCoSo = bo_nap_benh_vien
@@ -270,7 +273,7 @@ class BoHopNhatDuLieu:
             Cap duong dan (tep_chi_so, tep_benh_vien)
 
         Ngoai le:
-            FileNotFoundError: Neu khong tim du hai tep CSV phu hop.
+            TepKhongTonTaiError: Neu khong tim du hai tep CSV phu hop.
         """
         tep_chi_so: Path | None = None
         tep_bv: Path | None = None
@@ -288,7 +291,7 @@ class BoHopNhatDuLieu:
                 tep_bv = tep_csv
 
         if tep_chi_so is None or tep_bv is None:
-            raise FileNotFoundError(
+            raise TepKhongTonTaiError(
                 f"Khong tim du 2 tep CSV CMS hop le trong thu muc: {thu_muc_path}"
             )
         return (tep_chi_so, tep_bv)
@@ -309,17 +312,17 @@ class BoHopNhatDuLieu:
             Doi tuong BoHopNhatDuLieu san sang hop nhat.
 
         Ngoai le:
-            FileNotFoundError: Neu thu muc khong ton tai hoac thieu tep CSV phu hop.
+            TepKhongTonTaiError: Neu thu muc khong ton tai hoac thieu tep CSV phu hop.
         """
         thu_muc_path = Path(thu_muc)
         if not thu_muc_path.is_dir():
-            raise FileNotFoundError(f"Thu muc du lieu khong ton tai: {thu_muc_path}")
+            raise TepKhongTonTaiError(f"Thu muc du lieu khong ton tai: {thu_muc_path}")
 
         ch = cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml()
         cot_cfg = ch.lay_muc("cot_bat_buoc")
 
         cot_chi_so = tuple(cot_cfg.get("bang_chi_so", BoNapBangChiSo.COT_MAC_DINH))
-        cot_benh_vien = tuple(cot_cfg.get("bang_bang_vien", BoNapThongTinBenhVien.COT_MAC_DINH))
+        cot_benh_vien = tuple(cot_cfg.get("bang_benh_vien", BoNapThongTinBenhVien.COT_MAC_DINH))
 
         tep_chi_so_mac_dinh = thu_muc_path / ch.duong_dan_chi_so.name
         tep_bv_mac_dinh = thu_muc_path / ch.duong_dan_benh_vien.name
@@ -485,13 +488,13 @@ def nap_du_lieu_tu_duong_dan(
         DataFrame da doc (va da hop nhat neu duong_dan la thu muc).
         
     Ngoai le:
-        FileNotFoundError: Neu duong_dan khong ton tai.
+        TepKhongTonTaiError: Neu duong_dan khong ton tai.
         LoiDuLieuBenhVienError: Neu du lieu khong dat yeu cau luoc do.
     """
 
     thu_muc = Path(duong_dan)
     if not thu_muc.exists():
-        raise FileNotFoundError(f"Duong dan khong ton tai: {thu_muc}")
+        raise TepKhongTonTaiError(f"Duong dan khong ton tai: {thu_muc}")
 
     if thu_muc.is_dir():
         bo_hop_nhat = BoHopNhatDuLieu.tu_thu_muc(thu_muc, cau_hinh=cau_hinh)

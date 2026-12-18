@@ -159,7 +159,9 @@ def test_nap_du_lieu_mot_tep_csv_don_le(tmp_path: Path) -> None:
 def test_nap_du_lieu_bang_rong(tmp_path: Path) -> None:
     """Kiem tra phat sinh BangRongError khi tep CSV khong co dong nao."""
     tep_rong = tmp_path / "tam.csv"
-    pd.DataFrame(columns=["Facility ID", "Condition", "Measure ID", "Score"]).to_csv(tep_rong, index=False, encoding="utf-8")
+    pd.DataFrame(columns=["Facility ID", "Condition", "Measure ID", "Score"]).to_csv(
+        tep_rong, index=False, encoding="utf-8"
+    )
 
     with pytest.raises(BangRongError) as exc_info:
         nap_du_lieu(tep_rong)
@@ -169,7 +171,9 @@ def test_nap_du_lieu_bang_rong(tmp_path: Path) -> None:
 def test_nap_du_lieu_thieu_cot(tmp_path: Path) -> None:
     """Kiem tra phat sinh ThieuCotError khi thieu cot bat buoc."""
     tep_thieu = tmp_path / "tam.csv"
-    pd.DataFrame({"Facility ID": ["010001"], "Score": ["120"]}).to_csv(tep_thieu, index=False, encoding="utf-8")
+    pd.DataFrame({"Facility ID": ["010001"], "Score": ["120"]}).to_csv(
+        tep_thieu, index=False, encoding="utf-8"
+    )
 
     with pytest.raises(ThieuCotError):
         BoNapBangChiSo(tep_thieu).doc_du_lieu()
