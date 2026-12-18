@@ -24,12 +24,13 @@ if str(THU_MUC_SRC) not in sys.path:
 from phan_tich_benh_vien.bieu_do import BoVeBieuDo
 from phan_tich_benh_vien.cau_hinh import CauHinh
 from phan_tich_benh_vien.lam_sach import BoLamSachYTe
-from phan_tich_benh_vien.nap import BoHopNhatDuLieu
-from phan_tich_benh_vien.phan_tich import PhanTichBenhVien
 from phan_tich_benh_vien.lop_co_so import (
     LoiDuLieuBenhVienError,
     TepKhongTonTaiError,
 )
+from phan_tich_benh_vien.nap import BoHopNhatDuLieu
+from phan_tich_benh_vien.phan_tich import PhanTichBenhVien
+
 
 CAC_GIAI_DOAN = ("nap", "lam-sach", "phan-tich", "bieu-do", "tat-ca")
 
@@ -356,7 +357,7 @@ class QuyTrinhDuAn:
             Cap (df_sach, danh_sach_duong_dan_bang).
 
         Ngoai le:
-            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
@@ -480,7 +481,7 @@ class QuyTrinhDuAn:
             Danh sach cac doi tuong Path toi cac tep PNG da tao.
 
         Ngoai le:
-            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac du lieu rong.
+            TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
