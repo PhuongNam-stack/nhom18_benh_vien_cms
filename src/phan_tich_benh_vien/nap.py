@@ -10,7 +10,8 @@ from .lop_co_so import (
     LoiCauHinhError,
     LoiKhoaGhepError,
     TepKhongTonTaiError,
-    ThieuCotError
+    ThieuCotError,
+    LoiKieuDuLieuError
 )
 
 def _doc_csv_an_toan(duong_dan: Path) -> pd.DataFrame:
@@ -178,12 +179,12 @@ class BoHopNhatDuLieu:
             Khong tra ve gia tri.
 
         Ngoai le:
-            TypeError: Neu bo nap khong ke thua BoNapCoSo.
+            LoiKieuDuLieuError: Neu bo nap khong ke thua BoNapCoSo.
         """
         if not isinstance(bo_nap_chi_so, BoNapCoSo) or not isinstance(
             bo_nap_benh_vien, BoNapCoSo
         ):
-            raise LoiCauHinhError("Hai bo nap truyen vao phai ke thua BoNapCoSo.")
+            raise LoiKieuDuLieuError("Hai bo nap truyen vao phai ke thua BoNapCoSo.")
         
         self._bo_nap_chi_so: BoNapCoSo = bo_nap_chi_so
         self._bo_nap_benh_vien: BoNapCoSo = bo_nap_benh_vien
@@ -272,7 +273,7 @@ class BoHopNhatDuLieu:
             Cap duong dan (tep_chi_so, tep_benh_vien)
 
         Ngoai le:
-            FileNotFoundError: Neu khong tim du hai tep CSV phu hop.
+            TepKhongTonTaiError: Neu khong tim du hai tep CSV phu hop.
         """
         tep_chi_so: Path | None = None
         tep_bv: Path | None = None
@@ -311,7 +312,7 @@ class BoHopNhatDuLieu:
             Doi tuong BoHopNhatDuLieu san sang hop nhat.
 
         Ngoai le:
-            FileNotFoundError: Neu thu muc khong ton tai hoac thieu tep CSV phu hop.
+            TepKhongTonTaiError: Neu thu muc khong ton tai hoac thieu tep CSV phu hop.
         """
         thu_muc_path = Path(thu_muc)
         if not thu_muc_path.is_dir():
@@ -487,7 +488,7 @@ def nap_du_lieu_tu_duong_dan(
         DataFrame da doc (va da hop nhat neu duong_dan la thu muc).
         
     Ngoai le:
-        FileNotFoundError: Neu duong_dan khong ton tai.
+        TepKhongTonTaiError: Neu duong_dan khong ton tai.
         LoiDuLieuBenhVienError: Neu du lieu khong dat yeu cau luoc do.
     """
 
