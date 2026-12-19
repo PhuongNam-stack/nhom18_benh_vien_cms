@@ -77,7 +77,7 @@ nhom18_benh_vien_cms/
 |   `-- phan_tich_benh_vien/
 |       |-- __init__.py             # Xuất 6 hàm giao diện công khai bắt buộc
 |       |-- cau_hinh.py             # Lớp CauHinh đọc và kiểm tra cau_hinh.yaml
-|       |-- lop_co_so.py            # Lớp trừu tượng BoNapCoSo, kiem_cot và hệ thống ngoại lệ
+|       |-- lop_co_so.py            # Lớp trừu tượng BoNapCoSo và hệ thống ngoại lệ
 |       |-- nap.py                  # Các lớp nạp và hợp nhất dữ liệu CSV
 |       |-- lam_sach.py             # Lớp làm sạch và thống kê làm sạch
 |       |-- phan_tich.py            # Lớp tổng hợp thống kê và trả lời câu hỏi
@@ -115,6 +115,7 @@ nhom18_benh_vien_cms/
 | `LoiCauHinhError` | `src/phan_tich_benh_vien/lop_co_so.py` | Báo lỗi khi nội dung tệp YAML sai cú pháp, rỗng hoặc thiếu khóa cấu hình hợp lệ. |
 | `LoiKhoaGhepError` | `src/phan_tich_benh_vien/lop_co_so.py` | Báo lỗi khi không thể ghép hai bảng do khóa ghép không hợp lệ hoặc vi phạm ràng buộc. |
 | `LoiThongKeLamSachError` | `src/phan_tich_benh_vien/lop_co_so.py` | Báo lỗi khi giá trị thống kê làm sạch không phải số nguyên không âm hoặc sai kiểu. |
+| `LoiKieuDuLieuError` | `src/phan_tich_benh_vien/lop_co_so.py` | Báo lỗi khi đối tượng truyền vào không đúng kiểu mong đợi (ví dụ bộ nạp không kế thừa `BoNapCoSo`). |
 | `BoNapBangChiSo` | `src/phan_tich_benh_vien/nap.py` | Lớp con của `BoNapCoSo`, chuyên đọc và kiểm tra lược đồ bảng chỉ số `Timely_and_Effective_Care-Hospital.csv`. |
 | `BoNapThongTinBenhVien` | `src/phan_tich_benh_vien/nap.py` | Lớp con của `BoNapCoSo`, chuyên đọc và kiểm tra lược đồ bảng danh mục `Hospital_General_Information.csv`. |
 | `BoHopNhatDuLieu` | `src/phan_tich_benh_vien/nap.py` | Khử trùng khóa phải và hợp nhất bảng chỉ số với danh mục bệnh viện bằng `left merge` theo `Facility ID`. |

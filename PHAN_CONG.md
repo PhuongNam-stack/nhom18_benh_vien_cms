@@ -21,7 +21,7 @@
   - Khai báo đường dẫn dữ liệu, đầu ra và các tham số phân tích, làm sạch.
   - Xây dựng lớp `CauHinh` đọc tệp YAML, truy xuất thuộc tính, nhóm cấu hình và các toán tử truy cập/so sánh.
 - **Hạ tầng nền tảng** (`src/phan_tich_benh_vien/lop_co_so.py`):
-  - Xây dựng hệ thống ngoại lệ tùy chỉnh, bộ trang trí `kiem_cot` và lớp trừu tượng `BoNapCoSo`.
+  - Xây dựng hệ thống ngoại lệ tùy chỉnh và lớp trừu tượng `BoNapCoSo`.
 - **Điều phối pipeline** (`chay.py`):
   - Xây dựng giao diện dòng lệnh CLI (`argparse`), hệ thống ghi nhật ký (`logging`) và lớp `QuyTrinhDuAn` điều phối các giai đoạn nạp, làm sạch, vẽ biểu đồ và xuất `tom_tat.json`.
 

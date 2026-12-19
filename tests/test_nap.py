@@ -16,7 +16,6 @@ from phan_tich_benh_vien.lop_co_so import (
     LoiCauHinhError,
     LoiDuLieuBenhVienError,
     ThieuCotError,
-    kiem_cot
 )
 from phan_tich_benh_vien.nap import (
     BoHopNhatDuLieu,
@@ -105,7 +104,7 @@ def test_nap_du_lieu_khu_trung_khoa_phai_khong_nhan_ban_dong(tmp_path: Path) -> 
     assert "BoHopNhatDuLieu" in repr(bo_hop_nhat)
 
 def test_bo_nap_co_so_truu_tuong_va_cau_hinh_dac_biet(tmp_path: Path) -> None:
-    """Kiem tra BoNapCoSo khong the khoi tao truc tiep, @kiem_cot va CauHinh."""
+    """Kiem tra BoNapCoSo khong the khoi tao truc tiep va CauHinh."""
     tep = tmp_path / "tam.csv"
     tep.write_text("Facility ID\n01\n", encoding="utf-8")
 
@@ -125,16 +124,6 @@ def test_bo_nap_co_so_truu_tuong_va_cau_hinh_dac_biet(tmp_path: Path) -> None:
 
     with pytest.raises(LoiCauHinhError):
         CauHinh({})
-
-    @kiem_cot("Facility ID", "Score")
-    def ham_kiem_thu(df: pd.DataFrame) -> int:
-        """Docstring goc."""
-        return len(df)
-
-    assert ham_kiem_thu.__name__ == "ham_kiem_thu"
-    assert ham_kiem_thu(pd.DataFrame({"Facility ID": ["01"], "Score": ["120"]})) == 1
-    with pytest.raises(ThieuCotError):
-        ham_kiem_thu(pd.DataFrame({"Facility ID": ["01"]}))
 
 def test_nap_du_lieu_tu_thu_muc_du_lieu_mau() -> None:
     """Kiem tra nap_du_lieu tu thu muc du_lieu_mau khong can tep trong data/."""
