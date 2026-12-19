@@ -43,7 +43,7 @@ class PhanTichBenhVien:
             Khong tra ve gia tri.
 
         Ngoai le:
-            FileNotFoundError: Neu khong tim thay tep cau_hinh.yaml mac dinh.
+            TepKhongTonTaiError: Neu khong tim thay tep cau_hinh.yaml mac dinh.
         """
         self._cau_hinh: CauHinh = (
             cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml()
@@ -750,7 +750,7 @@ def tong_hop(df: pd.DataFrame, theo: list[str]) -> pd.DataFrame:
 
     Ngoai le:
         BangRongError: Neu df rong.
-        ValueError: Neu 'theo' rong.
+        LoiCauHinhError: Neu 'theo' rong.
         ThieuCotError: Neu co cot trong 'theo' khong ton tai trong df.
     """
     return PhanTichBenhVien().tong_hop(df, theo)

@@ -30,7 +30,7 @@ class TapThongKeLamSach:
             Khong co gia tri tra ve.
             
         Ngoai le:
-            ValueError: Neu bat ky chi so nao nho hon 0.
+            LoiThongKeLamSachError: Neu bat ky chi so nao nho hon 0.
         """
 
         cac_gia_tri = {
@@ -205,7 +205,8 @@ class BoLamSachYTe:
             Khong co gia tri tra ve.
             
         Ngoai le:
-            FileNotFoundError: Neu khong tim thay tep cau hinh.yaml mac dinh."""
+            TepKhongTonTaiError: Neu khong tim thay tep cau_hinh.yaml mac dinh.
+        """
 
         self._cau_hinh: CauHinh = (cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml())
 
@@ -241,7 +242,6 @@ class BoLamSachYTe:
                 + len(self._anh_xa_danh_muc("loai_hinh_chuan"))
         )
 
-    @staticmethod
     @staticmethod
     def chuan_hoa_khoang_trang(chuoi: object) -> object:
         """Rut gon nhieu khoang trang lien tiep va bo khoang trang 2 dau.

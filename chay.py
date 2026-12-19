@@ -204,7 +204,17 @@ class QuyTrinhDuAn:
 
     @property
     def cau_hinh(self) -> CauHinh:
-        """Tra ve doi tuong CauHinh dang dieu phoi."""
+        """Tra ve doi tuong CauHinh dang dieu phoi.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong CauHinh cua quy trinh.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return self._cau_hinh
 
     def chay_nap(self) -> pd.DataFrame:
@@ -570,7 +580,17 @@ class QuyTrinhDuAn:
         return 0
 
     def __repr__(self) -> str:
-        """Bieu dien chuoi chinh thuc cua doi tuong QuyTrinhDuAn."""
+        """Bieu dien chuoi chinh thuc cua doi tuong QuyTrinhDuAn.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Chuoi mo ta QuyTrinhDuAn va doi tuong cau hinh.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         ten_lop = type(self).__name__
         return f"{ten_lop}(cau_hinh={self._cau_hinh!r})"
 
