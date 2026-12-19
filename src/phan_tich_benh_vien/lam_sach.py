@@ -240,7 +240,9 @@ class BoLamSachYTe:
         return (len(self._anh_xa_danh_muc("so_huu_chuan")) 
                 + len(self._anh_xa_danh_muc("loai_hinh_chuan"))
         )
-    
+
+    @staticmethod
+    @staticmethod
     def chuan_hoa_khoang_trang(chuoi: object) -> object:
         """Rut gon nhieu khoang trang lien tiep va bo khoang trang 2 dau.
         
