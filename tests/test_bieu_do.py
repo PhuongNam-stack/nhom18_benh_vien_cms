@@ -1,4 +1,4 @@
-﻿"""Kiem thu don vi cho mo-dun ve bieu do PNG do phan giai cao."""
+"""Kiem thu don vi cho mo-dun ve bieu do PNG do phan giai cao."""
 
 from __future__ import annotations
 

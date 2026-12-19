@@ -9,6 +9,7 @@ import matplotlib
 matplotlib.use("Agg")
 
 import matplotlib.pyplot as plt
+from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 import pandas as pd
 import seaborn as sns
@@ -35,7 +36,7 @@ class BoVeBieuDo:
             Khong tra ve gia tri.
 
         Ngoai le:
-            FileNotFoundError: Neu khong tim thay tep cau_hinh.yaml mac dinh.
+            TepKhongTonTaiError: Neu khong tim thay tep cau_hinh.yaml mac dinh.
         """
         self._cau_hinh: CauHinh = (
             cau_hinh if cau_hinh is not None else CauHinh.tu_tep_yaml()
@@ -373,8 +374,9 @@ class BoVeBieuDo:
             delta_s = pd.Series(dtype="float64")
 
         if not delta_s.empty:
+            trung_vi_delta = float(delta_s.median())
             mau_sac = [
-                "#2A9D8F" if gt < delta_s.median() else "#E76F51"
+                "#2A9D8F" if gt < trung_vi_delta else "#E76F51"
                 for gt in delta_s.values
             ]
             bars = ax2.barh(
@@ -396,7 +398,26 @@ class BoVeBieuDo:
                     fontsize=8.5,
                 )
             x_min, x_max = ax2.get_xlim()
-            ax2.set_xlim(x_min - 5, x_max + 20)
+            ax2.set_xlim(min(0.0, x_min), x_max + 22)
+            ax2.legend(
+                handles=[
+                    Patch(
+                        facecolor="#2A9D8F",
+                        edgecolor="#333333",
+                        label=f"Tăng thấp (< {trung_vi_delta:.1f} phút)",
+                    ),
+                    Patch(
+                        facecolor="#E76F51",
+                        edgecolor="#333333",
+                        label=f"Tăng cao (>= {trung_vi_delta:.1f} phút)",
+                    ),
+                ],
+                loc="lower right",
+                fontsize=8.0,
+                framealpha=0.92,
+                title="Phân nhóm mức tăng",
+                title_fontsize=8.5,
+            )
         else:
             ax2.text(
                 0.5,
@@ -412,6 +433,7 @@ class BoVeBieuDo:
             fontweight="bold",
         )
         ax2.set_xlabel("Chênh lệch thời gian chờ (phút)", fontsize=10.5)
+        ax2.set_ylabel("Hình thức sở hữu", fontsize=10.5)
 
         fig.suptitle(
             "So sánh mức tăng thời gian chờ cấp cứu giữa các hình thức sở hữu",
@@ -499,6 +521,16 @@ class BoVeBieuDo:
                 Patch(facecolor=mau, edgecolor="#444444", label=str(loai_hinh))
             )
 
+        tay_cam_chu_giai.append(
+            Line2D(
+                [0],
+                [0],
+                color="#C53030",
+                linestyle="--",
+                linewidth=1.1,
+                label=f"Ngưỡng chờ cao ({nguong:.0f} phút)",
+            )
+        )
         ax1.axhline(
             nguong,
             color="#C53030",
