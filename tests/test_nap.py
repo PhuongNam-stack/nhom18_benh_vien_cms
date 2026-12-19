@@ -92,6 +92,9 @@ def test_nap_du_lieu_khu_trung_khoa_phai_khong_nhan_ban_dong(tmp_path: Path) -> 
 
     assert len(bo_hop_nhat) == 0
     assert bool(bo_hop_nhat) is True
+    assert isinstance(bo_hop_nhat.bo_nap_chi_so, BoNapCoSo)
+    assert isinstance(bo_hop_nhat.bo_nap_bang_benh_vien, BoNapCoSo)
+    assert bo_hop_nhat.khoa_ghep == "Facility ID"
     
     df_hop = bo_hop_nhat.hop_nhat()
 

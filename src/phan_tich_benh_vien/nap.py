@@ -7,11 +7,10 @@ from .cau_hinh import CauHinh
 from .lop_co_so import (
     BangRongError,
     BoNapCoSo,
-    LoiCauHinhError,
     LoiKhoaGhepError,
+    LoiKieuDuLieuError,
     TepKhongTonTaiError,
     ThieuCotError,
-    LoiKieuDuLieuError
 )
 
 def _doc_csv_an_toan(duong_dan: Path) -> pd.DataFrame:
@@ -57,7 +56,7 @@ class BoNapBangChiSo(BoNapCoSo):
             Khong co gia tri tra ve.
 
         Ngoai le:
-            FileNotFoundError: Neu tep duong_dan khong ton tai.
+            TepKhongTonTaiError: Neu tep duong_dan khong ton tai.
         """
 
         super().__init__(
@@ -117,7 +116,7 @@ class BoNapThongTinBenhVien(BoNapCoSo):
             Khong tra ve gia tri.
 
         Ngoai le:
-            FileNotFoundError: Neu tep duong_dan khong ton tai.
+            TepKhongTonTaiError: Neu tep duong_dan khong ton tai.
         """
 
         super().__init__(
@@ -474,45 +473,49 @@ class BoHopNhatDuLieu:
             f"khoa_ghep={self._khoa_ghep!r})"
         )
 
-def nap_du_lieu_tu_duong_dan(
+    @classmethod
+    def nap_tu_duong_dan(
+        cls,
         duong_dan: str | Path,
         cau_hinh: CauHinh | None = None,
-) -> pd.DataFrame:
-    """Nap du lieu tu mot thu muc chua 2 tep CSV hoac tu mot tep CSV don le.
-    
-    Tham so:
-        duong_dan: duong dan den thu muc chua 2 tep du lieu
-        cau_hinh: doi tuong CauHinh tuy chon.
-        
-    Tra ve:
-        DataFrame da doc (va da hop nhat neu duong_dan la thu muc).
-        
-    Ngoai le:
-        TepKhongTonTaiError: Neu duong_dan khong ton tai.
-        LoiDuLieuBenhVienError: Neu du lieu khong dat yeu cau luoc do.
-    """
+    ) -> pd.DataFrame:
+        """Nap du lieu tu mot thu muc chua 2 tep CSV hoac tu mot tep CSV don le.
 
-    thu_muc = Path(duong_dan)
-    if not thu_muc.exists():
-        raise TepKhongTonTaiError(f"Duong dan khong ton tai: {thu_muc}")
+        Tham so:
+            duong_dan: Duong dan den thu muc chua 2 tep du lieu hoac 1 tep CSV.
+            cau_hinh: Doi tuong CauHinh tuy chon.
 
-    if thu_muc.is_dir():
-        bo_hop_nhat = BoHopNhatDuLieu.tu_thu_muc(thu_muc, cau_hinh=cau_hinh)
-        return bo_hop_nhat.hop_nhat()
+        Tra ve:
+            DataFrame da doc (va da hop nhat neu duong_dan la thu muc).
 
-    try:
-        cac_cot = set(pd.read_csv(thu_muc, nrows=0, encoding="utf-8-sig").columns)
-    except pd.errors.EmptyDataError as loi:
-        raise BangRongError(f"Tep CSV rong, khong co du lieu: {thu_muc}") from loi
+        Ngoai le:
+            TepKhongTonTaiError: Neu duong_dan khong ton tai.
+            LoiDuLieuBenhVienError: Neu du lieu khong dat yeu cau luoc do.
+        """
+        thu_muc = Path(duong_dan)
+        if not thu_muc.exists():
+            raise TepKhongTonTaiError(f"Duong dan khong ton tai: {thu_muc}")
 
-    if set(BoNapBangChiSo.COT_MAC_DINH).issubset(cac_cot):
-        return BoNapBangChiSo(thu_muc).doc_du_lieu()
-    if set(BoNapThongTinBenhVien.COT_MAC_DINH).issubset(cac_cot):
-        return BoNapThongTinBenhVien(thu_muc).doc_du_lieu()
+        if thu_muc.is_dir():
+            bo_hop_nhat = cls.tu_thu_muc(thu_muc, cau_hinh=cau_hinh)
+            return bo_hop_nhat.hop_nhat()
 
-    df_kiem_tra = _doc_csv_an_toan(thu_muc)
-    BoNapCoSo.kiem_tra_khung_du_lieu(df_kiem_tra, ["Facility ID"])
-    return df_kiem_tra
+        try:
+            cac_cot = set(
+                pd.read_csv(thu_muc, nrows=0, encoding="utf-8-sig").columns
+            )
+        except pd.errors.EmptyDataError as loi:
+            raise BangRongError(f"Tep CSV rong, khong co du lieu: {thu_muc}") from loi
+
+        if set(BoNapBangChiSo.COT_MAC_DINH).issubset(cac_cot):
+            return BoNapBangChiSo(thu_muc).doc_du_lieu()
+        if set(BoNapThongTinBenhVien.COT_MAC_DINH).issubset(cac_cot):
+            return BoNapThongTinBenhVien(thu_muc).doc_du_lieu()
+
+        df_kiem_tra = _doc_csv_an_toan(thu_muc)
+        BoNapCoSo.kiem_tra_khung_du_lieu(df_kiem_tra, ["Facility ID"])
+        return df_kiem_tra
+
 
 def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
     """Nap du lieu tu thu muc chua 2 tep CSV CMS hoac tu 1 tep CSV don le.
@@ -524,7 +527,7 @@ def nap_du_lieu(duong_dan: str | Path) -> pd.DataFrame:
         DataFrame da doc (va da left-merge theo Facility ID neu la thu muc).
 
     Ngoai le:
-        FileNotFoundError: Neu duong_dan khong ton tai hoac thieu tep CSV.
+        TepKhongTonTaiError: Neu duong_dan khong ton tai hoac thieu tep CSV.
         LoiDuLieuBenhVienError: Neu du lieu vi pham luoc do.
     """
-    return nap_du_lieu_tu_duong_dan(duong_dan)
+    return BoHopNhatDuLieu.nap_tu_duong_dan(duong_dan)
