@@ -96,7 +96,19 @@ def _thiet_lap_nhat_ky(tep_nhat_ky: Path, che_do_ghi: str) -> logging.Logger:
 
 
 def _chuyen_duong_dan_tuong_doi(duong_dan: Path, goc: Path) -> str:
-    """Chuyen Path thanh chuoi duong dan tuong doi tinh tu goc du an."""
+    """Chuyen Path thanh chuoi duong dan tuong doi tinh tu goc du an.
+
+    Tham so:
+        duong_dan: Duong dan tep hoac thu muc can chuyen doi.
+        goc: Thu muc goc dung lam moc tinh duong dan tuong doi.
+
+    Tra ve:
+        Chuoi duong dan tuong doi dang POSIX; neu khong nam trong goc thi tra ve
+        duong dan goc dang POSIX.
+
+    Ngoai le:
+        Khong phat sinh ngoai le.
+    """
     try:
         return duong_dan.resolve().relative_to(goc.resolve()).as_posix()
     except ValueError:
@@ -104,7 +116,17 @@ def _chuyen_duong_dan_tuong_doi(duong_dan: Path, goc: Path) -> str:
 
 
 def _xay_dung_ket_qua_tom_tat(bao_cao: dict[str, Any]) -> dict[str, Any]:
-    """Trich xuat cac khoa vo huong va chuoi tra loi cau hoi cho tom_tat.json."""
+    """Trich xuat cac khoa vo huong va chuoi tra loi cau hoi cho tom_tat.json.
+
+    Tham so:
+        bao_cao: Tu dien ket qua phan tich tra ve tu PhanTichBenhVien.tra_loi_cau_hoi.
+
+    Tra ve:
+        Tu dien chi so tong hop va nhan dinh da chuan hoa de ghi vao tom_tat.json.
+
+    Ngoai le:
+        KeyError: Neu bao_cao thieu cac khoa bat buoc trong cau truc tong hop.
+    """
     tong_quan = bao_cao["tong_quan"]
     so_huu_dn = bao_cao["theo_so_huu"]["diem_nhan"]
     loai_hinh_ct = bao_cao["theo_loai_hinh"]["nhom_chi_tiet"]
