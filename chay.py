@@ -204,17 +204,7 @@ class QuyTrinhDuAn:
 
     @property
     def cau_hinh(self) -> CauHinh:
-        """Tra ve doi tuong CauHinh dang dieu phoi.
-
-        Tham so:
-            Khong co.
-
-        Tra ve:
-            Doi tuong CauHinh cua quy trinh.
-
-        Ngoai le:
-            Khong phat sinh ngoai le.
-        """
+        """Tra ve doi tuong CauHinh dang dieu phoi."""
         return self._cau_hinh
 
     def chay_nap(self) -> pd.DataFrame:
@@ -229,6 +219,7 @@ class QuyTrinhDuAn:
         Ngoai le:
             TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu nguon khong hop le.
         """
+        t0 = time.perf_counter()
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
         thu_muc_goc = self._cau_hinh.giai_quyet_duong_dan(
@@ -238,19 +229,55 @@ class QuyTrinhDuAn:
             muc_dl.get("tep_hop_nhat", "data/interim/du_lieu_hop_nhat.csv")
         )
 
+        self._logger.info(
+            "[nap] Bat dau giai doan nap | thu_muc=%s",
+            _chuyen_duong_dan_tuong_doi(thu_muc_goc, self._goc_du_an),
+        )
+
         bo_hop_nhat = BoHopNhatDuLieu.tu_thu_muc(thu_muc_goc, cau_hinh=self._cau_hinh)
+        self._logger.info(
+            "[nap] Nhan dien nguon CSV: bang_chi_so=%s | bang_benh_vien=%s",
+            _chuyen_duong_dan_tuong_doi(
+                bo_hop_nhat.bo_nap_chi_so.duong_dan, self._goc_du_an
+            ),
+            _chuyen_duong_dan_tuong_doi(
+                bo_hop_nhat.bo_nap_bang_benh_vien.duong_dan, self._goc_du_an
+            ),
+        )
+
         df_tho = bo_hop_nhat.hop_nhat()
+        so_bv_tho = (
+            int(df_tho[self._cau_hinh.khoa_ghep].nunique())
+            if self._cau_hinh.khoa_ghep in df_tho.columns
+            else 0
+        )
+        self._logger.info(
+            "[nap] Doc & left-merge theo '%s': %d dong, %d cot, "
+            "%d benh vien, khong_khop=%d",
+            self._cau_hinh.khoa_ghep,
+            len(df_tho),
+            df_tho.shape[1],
+            so_bv_tho,
+            bo_hop_nhat.so_dong_khong_khop,
+        )
+
         tep_hop_nhat.parent.mkdir(parents=True, exist_ok=True)
         df_tho.to_csv(tep_hop_nhat, index=False)
+        self._logger.info(
+            "[nap] Luu tep trung gian: %s",
+            _chuyen_duong_dan_tuong_doi(tep_hop_nhat, self._goc_du_an),
+        )
 
         self._logger.info(
-            "[nap] bat_dau=%s | dong_vao=%d | dong_ra=%d | dong_bi_loai=0 | "
-            "khong_khop=%d | ly_do=left merge theo '%s' da khu trung khoa phai",
+            "[nap] Hoan thanh | bat_dau=%s | dong_vao=%d | dong_ra=%d | "
+            "dong_bi_loai=0 | khong_khop=%d | ly_do=left merge theo '%s' da khu "
+            "trung khoa phai | thoi_gian=%.2fs",
             bat_dau,
             len(df_tho),
             len(df_tho),
             bo_hop_nhat.so_dong_khong_khop,
             self._cau_hinh.khoa_ghep,
+            time.perf_counter() - t0,
         )
         sys.stdout.write("[xong] nap\n")
         return df_tho
@@ -270,6 +297,7 @@ class QuyTrinhDuAn:
         Ngoai le:
             TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
+        t0 = time.perf_counter()
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
         tep_hop_nhat = self._cau_hinh.giai_quyet_duong_dan(
@@ -282,6 +310,8 @@ class QuyTrinhDuAn:
             muc_dl.get("tep_ed_benh_vien", "data/processed/du_lieu_ed_benh_vien.csv")
         )
 
+        self._logger.info("[lam-sach] Bat dau giai doan lam-sach")
+
         if df_tho is None:
             if not tep_hop_nhat.is_file():
                 raise TepKhongTonTaiError(
@@ -289,9 +319,27 @@ class QuyTrinhDuAn:
                     "Hay chay --giai-doan nap truoc."
                 )
             df_tho = pd.read_csv(tep_hop_nhat, dtype=str, keep_default_na=True)
+            nguon_vao = _chuyen_duong_dan_tuong_doi(tep_hop_nhat, self._goc_du_an)
+        else:
+            nguon_vao = "bo_nho_tu_giai_doan_nap"
+
+        self._logger.info(
+            "[lam-sach] Nhan du lieu tho: %d dong, %d cot (nguon=%s)",
+            len(df_tho),
+            df_tho.shape[1],
+            nguon_vao,
+        )
 
         df_sach = self._bo_lam_sach.lam_sach(df_tho)
         thong_ke_ls = self._bo_lam_sach.thong_ke_lam_sach(df_tho, df_sach)
+        self._logger.info(
+            "[lam-sach] Lam sach & chuan hoa: gia_tri_thieu=%d | "
+            "ban_ghi_trung=%d | kieu_sai=%d | danh_muc_chuan_hoa=%d",
+            thong_ke_ls["gia_tri_thieu"],
+            thong_ke_ls["ban_ghi_trung"],
+            thong_ke_ls["kieu_sai"],
+            thong_ke_ls["danh_muc_chuan_hoa"],
+        )
 
         tep_sach.parent.mkdir(parents=True, exist_ok=True)
         df_sach.to_csv(tep_sach, index=False)
@@ -304,6 +352,12 @@ class QuyTrinhDuAn:
                 tep_tk,
                 ensure_ascii=False,
             )
+        self._logger.info(
+            "[lam-sach] Luu bang sach (%d dong, %d cot) tai %s",
+            len(df_sach),
+            df_sach.shape[1],
+            _chuyen_duong_dan_tuong_doi(tep_sach, self._goc_du_an),
+        )
 
         muc_pt = self._cau_hinh.lay_muc("phan_tich")
         muc_ls = self._cau_hinh.lay_muc("lam_sach")
@@ -319,16 +373,22 @@ class QuyTrinhDuAn:
             ),
         )
         bang_ed.to_csv(tep_ed, index=False)
+        self._logger.info(
+            "[lam-sach] Trich bang ED cap benh vien: %d benh vien -> %s",
+            len(bang_ed),
+            _chuyen_duong_dan_tuong_doi(tep_ed, self._goc_du_an),
+        )
 
         so_bi_loai = max(0, len(df_tho) - len(df_sach))
         self._logger.info(
-            "[lam-sach] bat_dau=%s | dong_vao=%d | dong_ra=%d | dong_bi_loai=%d | "
-            "ly_do=thieu khoa chinh hoac trung (Facility ID, Measure ID); thong_ke=%s",
+            "[lam-sach] Hoan thanh | bat_dau=%s | dong_vao=%d | dong_ra=%d | "
+            "dong_bi_loai=%d | ly_do=thieu khoa chinh hoac trung (Facility ID, "
+            "Measure ID) | thoi_gian=%.2fs",
             bat_dau,
             len(df_tho),
             len(df_sach),
             so_bi_loai,
-            thong_ke_ls,
+            time.perf_counter() - t0,
         )
         sys.stdout.write("[xong] lam-sach\n")
         return df_sach, thong_ke_ls, len(df_tho)
@@ -369,6 +429,7 @@ class QuyTrinhDuAn:
         Ngoai le:
             TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
+        t0 = time.perf_counter()
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
         muc_ra = self._cau_hinh.lay_muc("dau_ra")
@@ -383,6 +444,8 @@ class QuyTrinhDuAn:
         tep_tom_tat = self._cau_hinh.giai_quyet_duong_dan(
             muc_ra.get("tep_tom_tat", "ket_qua/tom_tat.json")
         )
+
+        self._logger.info("[phan-tich] Bat dau giai doan phan-tich")
 
         if df_sach is None:
             df_sach = self._doc_df_sach_tu_tep()
@@ -425,16 +488,38 @@ class QuyTrinhDuAn:
         bang_so_huu.to_csv(tep_bang[1], index=False)
         bang_loai_hinh.to_csv(tep_bang[2], index=False)
 
+        ds_bang = [_chuyen_duong_dan_tuong_doi(p, self._goc_du_an) for p in tep_bang]
+        self._logger.info(
+            "[phan-tich] Xuat 3 bang CSV: %s (%d dong) | %s (%d dong) | "
+            "%s (%d dong)",
+            ds_bang[0],
+            len(bang_edv),
+            ds_bang[1],
+            len(bang_so_huu),
+            ds_bang[2],
+            len(bang_loai_hinh),
+        )
+
         bao_cao = self._bo_phan_tich.tra_loi_cau_hoi(df_sach)
-        so_bv_hop_le = int(bao_cao["tong_quan"]["tong_benh_vien_hop_le"])
+        tq = bao_cao["tong_quan"]
+        so_bv_hop_le = int(tq["tong_benh_vien_hop_le"])
         so_bv_tong = (
             int(df_sach[self._cau_hinh.khoa_ghep].nunique())
             if self._cau_hinh.khoa_ghep in df_sach.columns
             else len(df_sach)
         )
         so_bv_loai = max(0, so_bv_tong - so_bv_hop_le)
+        self._logger.info(
+            "[phan-tich] Tra loi cau hoi: %d/%d benh vien hop le | "
+            "trung_vi low=%sp -> very high=%sp (tang +%sp, +%s%%)",
+            so_bv_hop_le,
+            so_bv_tong,
+            tq["trung_vi_low"],
+            tq["trung_vi_very_high"],
+            tq["tang_phut_low_len_very_high"],
+            tq["tang_phan_tram_low_len_very_high"],
+        )
 
-        ds_bang = [_chuyen_duong_dan_tuong_doi(p, self._goc_du_an) for p in tep_bang]
         thu_muc_hinh = self._cau_hinh.giai_quyet_duong_dan(
             muc_ra.get("thu_muc_hinh", "ket_qua/hinh")
         )
@@ -468,15 +553,21 @@ class QuyTrinhDuAn:
         tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
         with tep_tom_tat.open("w", encoding="utf-8") as tep_json:
             json.dump(tom_tat, tep_json, ensure_ascii=False, indent=2)
+        self._logger.info(
+            "[phan-tich] Ghi tep tom tat: %s",
+            _chuyen_duong_dan_tuong_doi(tep_tom_tat, self._goc_du_an),
+        )
 
         self._logger.info(
-            "[phan-tich] bat_dau=%s | dong_vao=%d (benh_vien=%d) | dong_ra=%d | "
-            "dong_bi_loai=%d | ly_do=benh vien khong co dong thoi EDV va OP_18b hop le",
+            "[phan-tich] Hoan thanh | bat_dau=%s | dong_vao=%d (benh_vien=%d) | "
+            "dong_ra=%d | dong_bi_loai=%d | ly_do=benh vien khong co dong thoi "
+            "EDV va OP_18b hop le | thoi_gian=%.2fs",
             bat_dau,
             len(df_sach),
             so_bv_tong,
             so_bv_hop_le,
             so_bv_loai,
+            time.perf_counter() - t0,
         )
         sys.stdout.write("[xong] phan-tich\n")
         return df_sach, ds_bang
@@ -493,6 +584,7 @@ class QuyTrinhDuAn:
         Ngoai le:
             TepKhongTonTaiError, LoiDuLieuBenhVienError: Neu thieu tep hoac bang rong.
         """
+        t0 = time.perf_counter()
         bat_dau = datetime.now().isoformat(timespec="seconds")
         muc_dl = self._cau_hinh.lay_muc("du_lieu")
         muc_ra = self._cau_hinh.lay_muc("dau_ra")
@@ -504,11 +596,20 @@ class QuyTrinhDuAn:
             muc_ra.get("tep_tom_tat", "ket_qua/tom_tat.json")
         )
 
+        self._logger.info("[bieu-do] Bat dau giai doan bieu-do")
+
         if df_sach is None:
             df_sach = self._doc_df_sach_tu_tep()
 
+        self._logger.info(
+            "[bieu-do] Ve bieu do tu %d dong sach (dpi=%d)",
+            len(df_sach),
+            self._cau_hinh.dpi_bieu_do,
+        )
         cac_hinh = self._bo_ve.ve_bieu_do(df_sach, thu_muc_hinh)
         ds_hinh = [_chuyen_duong_dan_tuong_doi(p, self._goc_du_an) for p in cac_hinh]
+        for hinh in ds_hinh:
+            self._logger.info("[bieu-do] Da luu hinh: %s", hinh)
 
         if tep_tom_tat.is_file():
             with tep_tom_tat.open("r", encoding="utf-8") as tep_doc:
@@ -531,15 +632,21 @@ class QuyTrinhDuAn:
         tep_tom_tat.parent.mkdir(parents=True, exist_ok=True)
         with tep_tom_tat.open("w", encoding="utf-8") as tep_ghi:
             json.dump(du_lieu_json, tep_ghi, ensure_ascii=False, indent=2)
+        self._logger.info(
+            "[bieu-do] Cap nhat danh sach hinh vao %s",
+            _chuyen_duong_dan_tuong_doi(tep_tom_tat, self._goc_du_an),
+        )
 
         self._logger.info(
-            "[bieu-do] bat_dau=%s | dong_vao=%d | dong_ra=%d bieu do PNG | "
-            "dong_bi_loai=0 | ly_do=ve day du %d bieu do PNG o %d DPI",
+            "[bieu-do] Hoan thanh | bat_dau=%s | dong_vao=%d | dong_ra=%d bieu do "
+            "PNG | dong_bi_loai=0 | ly_do=ve day du %d bieu do PNG o %d DPI | "
+            "thoi_gian=%.2fs",
             bat_dau,
             len(df_sach),
             len(cac_hinh),
             len(cac_hinh),
             self._cau_hinh.dpi_bieu_do,
+            time.perf_counter() - t0,
         )
         sys.stdout.write("[xong] bieu-do\n")
         return cac_hinh
