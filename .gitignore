@@ -1,4 +1,6 @@
-data/
+data/interim/
+data/processed/
+data/external/
 .venv/
 venv/
 __pycache__/
