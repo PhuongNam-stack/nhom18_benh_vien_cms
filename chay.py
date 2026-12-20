@@ -226,7 +226,17 @@ class QuyTrinhDuAn:
 
     @property
     def cau_hinh(self) -> CauHinh:
-        """Tra ve doi tuong CauHinh dang dieu phoi."""
+        """Tra ve doi tuong CauHinh dang dieu phoi.
+
+        Tham so:
+            Khong co.
+
+        Tra ve:
+            Doi tuong CauHinh cua quy trinh du an.
+
+        Ngoai le:
+            Khong phat sinh ngoai le.
+        """
         return self._cau_hinh
 
     def chay_nap(self) -> pd.DataFrame:
